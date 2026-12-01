@@ -1,15 +1,19 @@
 # Noor El Alam Management System
 
-Source archive for the Noor El Alam Management System project.
+Repository for the Noor El Alam Management System.
 
-## Project source
+## Project status
 
-Download `noor-el-alam-management-system.zip` and extract it to work with the complete Next.js application, Supabase migrations, documentation, and tests.
+The repository has been initialized and write access is confirmed. The application source files have not yet been uploaded.
+
+## Project overview
+
+The prepared application is a Next.js 15 / React 19 project using TypeScript and Supabase for authentication, PostgreSQL, and storage. It includes Arabic/English localization, RTL/LTR layout support, role-based authorization (ADMIN and MODERATOR), profile preferences, database migrations, documentation, and tests.
 
 ## Setup
 
-See `DEVELOPMENT_SETUP.md` inside the extracted project for local setup instructions. Copy `.env.example` to `.env.local` and fill in your own Supabase project values. Never commit secrets.
+Once the project source is uploaded, see `DEVELOPMENT_SETUP.md` and copy `.env.example` to `.env.local`. Supply your own Supabase project values. Never commit secrets.
 
-## Notes
+## Validation
 
-This repository currently contains the project source archive. The application has not yet been deployed. Automated install/build validation was not completed in the original preparation because the npm registry was unreachable at that time.
+The original preparation could not complete npm install, tests, type-checking, or production build because the npm registry was unreachable. The app has not been deployed.

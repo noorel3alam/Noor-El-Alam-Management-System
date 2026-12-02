@@ -9,7 +9,7 @@ export async function requireUser(locale:string) {
   catch(error) { console.error("Supabase server configuration is unavailable.",error); redirect("/"+locale+"/login?error=configuration"); }
   const {data:{user},error}=await supabase.auth.getUser();
   if(error||!user) redirect("/"+locale+"/login");
-  const {data,error:userError}=await supabase.from("system_users").select("id,display_name,is_active,preferred_locale,preferred_theme,user_roles(role:roles(code))").eq("id",user.id).maybeSingle();
+  const {data,error:userError}=await supabase.from("system_users").select("id,display_name,is_active,preferred_locale,preferred_theme,user_roles!user_roles_user_id_fkey(role:roles(code))").eq("id",user.id).maybeSingle();
   if(userError||!data) { console.error("Unable to load the authenticated system user.",userError); redirect("/"+locale+"/login?error=profile"); }
   const systemUser=data as unknown as SystemUser;
   if(!systemUser.is_active) { await supabase.auth.signOut(); redirect("/"+locale+"/login?error=inactive"); }

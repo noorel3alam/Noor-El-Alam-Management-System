@@ -10,11 +10,11 @@
 
 ## Authentication and authorization
 
-Protected pages call `auth.getUser()` and load the matching `system_users` row and role. Inactive or unassigned accounts are denied. Middleware session refresh is not authorization.
+Protected pages call `auth.getUser()` and load the matching `system_users` row and role. Inactive or unassigned accounts are denied. Next.js Proxy session refresh is not authorization.
 
 ## Preferences privilege boundary
 
-A whole-row self-update policy on `system_users` would let users modify fields such as `is_active`, `username`, `email` and `linked_member_id`. The new migration removes that policy and grants self-service UPDATE only on `preferred_locale` and `preferred_theme`.
+A whole-row self-update policy on `system_users` would let users modify fields such as `is_active`, `username`, `email` and `linked_member_id`. The additive migrations grant self-service UPDATE only on `preferred_locale` and `preferred_theme`, with an RLS policy limiting the update to the authenticated user's own row.
 
 ## Sensitive data
 

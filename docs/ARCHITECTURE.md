@@ -1,10 +1,10 @@
 # Architecture
 
-Next.js App Router is the application boundary. Server Components are the default; Client Components are used for interactive controls.
+Next.js 16 App Router is the application boundary. Server Components are the default; Client Components are used for interactive controls.
 
 ## Request flow
 
-1. Middleware redirects unlocalized paths to `/en` and attaches the resolved locale.
+1. The Next.js Proxy redirects unlocalized paths to `/en` and attaches the resolved locale.
 2. Supabase SSR refreshes session cookies when configuration is available.
 3. Protected server pages call `requireUser`.
 4. `requireUser` verifies identity with `auth.getUser()`, reads `system_users` and assigned roles, checks active status and fails closed without an approved role.

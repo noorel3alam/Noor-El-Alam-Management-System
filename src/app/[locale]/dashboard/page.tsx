@@ -1,16 +1,18 @@
+import {AppShell} from "@/components/app-shell";
 import {isLocale,messages} from "@/lib/i18n";
 import {requireUser} from "@/lib/auth";
-import {signOut} from "./actions";
 export default async function DashboardPage({params}:{params:Promise<{locale:string}>}) {
-  const {locale:raw}=await params;if(!isLocale(raw)) return null;
-  const {profile}=await requireUser(raw);const t=messages[raw];
-  return <>
-    <header className="topbar"><div><div className="brand">{t.appName}</div><div className="muted" style={{fontSize:".8rem"}}>{t.dashboard}</div></div>
-      <form action={async()=>{"use server";await signOut(raw);}}><button className="button" type="submit">{t.signOut}</button></form>
-    </header>
-    <main className="container"><p className="muted">{t.welcome}</p><h1 style={{fontSize:"2rem",fontWeight:800,margin:"0 0 1.5rem"}}>{profile.full_name||profile.id}</h1>
-      <section className="panel"><p className="muted">{t.role}</p><strong>{profile.role==="ADMIN"?t.admin:t.moderator}</strong></section>
-      <section className="panel" style={{marginTop:"1rem"}}><h2 style={{fontSize:"1.25rem",fontWeight:750}}>{t.setupTitle}</h2><p className="muted">{t.setupBody}</p><p className="muted" style={{fontSize:".9rem"}}>{t.overview}</p></section>
-    </main>
-  </>;
+ const {locale:raw}=await params;if(!isLocale(raw))return null;
+ const {user,profile}=await requireUser(raw);const t=messages[raw];
+ return <AppShell locale={raw} name={profile.full_name||user.email||(raw==="ar"?"مستخدم النظام":"System user")} role={profile.role} preferredTheme={profile.preferred_theme}>
+  <section className="page-heading"><div><p className="eyebrow">{raw==="ar"?"مساحة العمل":"YOUR WORKSPACE"}</p><h1>{t.welcome}</h1><p className="page-subtitle">{raw==="ar"?"مساحة منظمة لإدارة فريق نور العالم.":"A considered space to support the people and work behind Noor El Alam."}</p></div><span className="role-pill"><span className="status-dot"/>{profile.role==="ADMIN"?t.admin:t.moderator}</span></section>
+  <section className="welcome-panel"><div className="welcome-copy"><span className="welcome-kicker">{raw==="ar"?"نور العالم · نظام الإدارة":"NOOR EL ALAM · MANAGEMENT SYSTEM"}</span><h2>{raw==="ar"?"كل عمل عظيم يبدأ بفريق متصل.":"Great work begins with a connected team."}</h2><p>{raw==="ar"?"تم إعداد مساحة العمل الأساسية. ستظهر الوحدات التشغيلية هنا بعد اعتماد إجراءاتها.":"Your secure workspace foundation is ready. Operational modules will appear here once their workflows are approved and implemented."}</p></div><div className="welcome-art" aria-hidden="true"><span className="art-ring ring-one"/><span className="art-ring ring-two"/><span className="art-star">✳</span></div></section>
+  <section className="section-heading"><div><p className="eyebrow">{raw==="ar"?"الأساس التقني":"THE FOUNDATION"}</p><h2>{raw==="ar"?"مساحة عمل جاهزة للتوسع.":"Ready for what comes next"}</h2></div><span className="section-note">{raw==="ar"?"المرحلة الأولى":"MILESTONE 01"}</span></section>
+  <div className="foundation-grid">
+   <article className="foundation-card"><span className="foundation-icon">◈</span><div><h3>{raw==="ar"?"دخول آمن":"Secure access"}</h3><p>{raw==="ar"?"جلسات موثقة وصلاحيات على مستوى الخادم.":"Verified sessions and server-enforced role access."}</p><span className="card-status">{raw==="ar"?"الأساس متاح":"FOUNDATION IN PLACE"}</span></div></article>
+   <article className="foundation-card"><span className="foundation-icon">文</span><div><h3>{raw==="ar"?"عربي وإنجليزي":"Arabic & English"}</h3><p>{raw==="ar"?"واجهة تدعم اتجاهي RTL و LTR.":"A localized interface with RTL and LTR support."}</p><span className="card-status">{raw==="ar"?"الأساس متاح":"FOUNDATION IN PLACE"}</span></div></article>
+   <article className="foundation-card"><span className="foundation-icon">✧</span><div><h3>{raw==="ar"?"تصميم متجاوب":"Responsive design"}</h3><p>{raw==="ar"?"تجربة متناسقة عبر الشاشات المختلفة.":"A consistent workspace across screen sizes."}</p><span className="card-status">{raw==="ar"?"الأساس متاح":"FOUNDATION IN PLACE"}</span></div></article>
+  </div>
+  <section className="roadmap-note"><span className="roadmap-mark">i</span><p>{raw==="ar"?"لم تتم إضافة بيانات أو مؤشرات تشغيلية تجريبية. ستتم إضافة إدارة الأعضاء والحضور والأنشطة والوحدات الأخرى بعد اعتماد تدفق العمل لكل منها.":"No sample operational data or fabricated metrics are shown. Member management, attendance, activities and other modules will be introduced after their workflows are approved."}</p></section>
+ </AppShell>;
 }

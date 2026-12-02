@@ -1,0 +1,1 @@
+export default function Loading(){return <main className="container" aria-busy="true"><div className="panel" style={{minHeight:180,display:"grid",alignContent:"center",gap:12}}><div className="eyebrow">NOOR EL ALAM</div><div className="muted">Loading your workspace…</div></div></main>;}

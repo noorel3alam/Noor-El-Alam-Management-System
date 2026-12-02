@@ -1,5 +1,9 @@
 import type { Metadata } from "next";
-export const metadata:Metadata={title:"Noor El Alam Management System",description:"Bilingual management workspace"};
-export default function RootLayout({children}:{children:React.ReactNode}) {
-  return <html lang="en"><body>{children}</body></html>;
+import { headers } from "next/headers";
+import "./globals.css";
+export const metadata:Metadata={title:{default:"Noor El Alam — Management System",template:"%s | Noor El Alam"},description:"The management workspace for Noor El Alam.",applicationName:"Noor El Alam"};
+export default async function RootLayout({children}:{children:React.ReactNode}) {
+  const requestHeaders=await headers();
+  const locale=requestHeaders.get("x-locale")==="ar"?"ar":"en";
+  return <html lang={locale} dir={locale==="ar"?"rtl":"ltr"} suppressHydrationWarning><body>{children}</body></html>;
 }

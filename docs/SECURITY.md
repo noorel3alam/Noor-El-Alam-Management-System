@@ -1,14 +1,33 @@
-# Security checklist
+# Security
 
-- [ ] Configure Supabase Auth site URL and exact redirect URLs.
-- [ ] Decide email confirmation and password policy.
-- [ ] Configure authentication rate limits.
-- [ ] Keep service-role secrets out of client bundles and Git.
-- [ ] Enable RLS on every future business table.
-- [ ] Add explicit per-role policies for every CRUD operation.
-- [ ] Validate server action and API inputs.
-- [ ] Add audit events for role changes and sensitive operations.
-- [ ] Configure production HTTPS and security headers.
-- [ ] Review dependency advisories before release.
+## Trust boundaries
 
-The initial migration exposes profile SELECT only. Do not assume future business tables are protected until their policies are implemented and tested.
+- Browser: Supabase publishable key only.
+- Server: verifies Auth identity, active status and application role.
+- PostgreSQL: RLS and constraints enforce data access and integrity.
+- Storage: private member-document bucket; downloads must be authorized.
+- Secrets: server-only, never committed and never exposed through `NEXT_PUBLIC_`.
+
+## Authentication and authorization
+
+Protected pages call `auth.getUser()` and load the matching `system_users` row and role. Inactive or unassigned accounts are denied. Middleware session refresh is not authorization.
+
+## Preferences privilege boundary
+
+A whole-row self-update policy on `system_users` would let users modify fields such as `is_active`, `username`, `email` and `linked_member_id`. The new migration removes that policy and grants self-service UPDATE only on `preferred_locale` and `preferred_theme`.
+
+## Sensitive data
+
+National IDs, contacts, emergency contacts and member documents must not be logged or unnecessarily returned. Audit payloads must exclude secrets and sensitive identity fields. Private files must not use public URLs.
+
+## Production controls to verify
+
+- Supabase Auth site URL and exact redirect URLs.
+- Email confirmation, password policy and rate limits.
+- Server-only privileged credentials.
+- Per-table RLS and Storage policy tests.
+- Rate limits for authentication and provisioning.
+- Dependency advisories.
+- Backup, recovery and incident procedures.
+
+Enabled RLS and a successful build are not proof of a complete security review.

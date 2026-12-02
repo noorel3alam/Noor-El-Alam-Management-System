@@ -10,7 +10,6 @@ export function AppShell({locale,name,role,preferredTheme,children}:Props) {
  const t=copy[locale];const pathname=usePathname();const [theme,setTheme]=useState<AppTheme>(preferredTheme||"system");
  const signOutAction=signOut.bind(null,locale);
  useEffect(()=>{document.documentElement.dataset.theme=theme;try{localStorage.setItem("noor-theme",theme)}catch{/* session-only preference */}},[theme]);
- useEffect(()=>{try{const stored=localStorage.getItem("noor-theme");if(stored==="light"||stored==="dark"||stored==="system")setTheme(stored)}catch{/* storage unavailable */}},[]);
  const otherLocale=locale==="ar"?"en":"ar";const localizedPath=pathname.replace(/^\/(en|ar)(?=\/|$)/,"/"+otherLocale);
  return <div className="app-frame">
   <aside className="sidebar">

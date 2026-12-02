@@ -1,11 +1,11 @@
 "use client";
 import {useState,type FormEvent} from "react";
 import Link from "next/link";
-import {useParams} from "next/navigation";
+import {useParams,useRouter} from "next/navigation";
 import {createClient} from "@/lib/supabase/client";
 import {isLocale,messages} from "@/lib/i18n";
 export default function LoginPage() {
- const params=useParams<{locale:string}>();const locale=isLocale(params.locale)?params.locale:"en";const t=messages[locale];
+ const params=useParams<{locale:string}>();const router=useRouter();const locale=isLocale(params.locale)?params.locale:"en";const t=messages[locale];
  const [email,setEmail]=useState("");const [password,setPassword]=useState("");const [error,setError]=useState("");const [busy,setBusy]=useState(false);
  async function submit(event:FormEvent<HTMLFormElement>) {
   event.preventDefault();setBusy(true);setError("");
@@ -13,7 +13,7 @@ export default function LoginPage() {
    const supabase=createClient();
    const {error:authError}=await supabase.auth.signInWithPassword({email:email.trim(),password});
    if(authError){setError(t.loginError);setBusy(false);return;}
-   window.location.assign("/"+locale+"/dashboard");
+   router.replace("/"+locale+"/dashboard");router.refresh();
   } catch(cause) {console.error("Sign-in could not be completed.",cause);setError(t.configurationError);setBusy(false);}
  }
  return <main className="auth-page">

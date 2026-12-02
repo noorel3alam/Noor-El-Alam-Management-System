@@ -1,6 +1,6 @@
 # Noor El Alam Management System
 
-A bilingual (Arabic/English), RTL-aware management workspace built with Next.js 15, React 19, TypeScript, Supabase Auth and PostgreSQL.
+A bilingual (Arabic/English), RTL-aware management workspace built with Next.js 16, React 19, TypeScript, Supabase Auth and PostgreSQL.
 
 ## Milestone 1
 
@@ -8,7 +8,7 @@ This repository contains the foundation: authentication, role-aware access, loca
 
 ## Technology
 
-- Next.js App Router and React Server Components
+- Next.js 16 App Router and React Server Components
 - TypeScript (strict)
 - Supabase Auth and PostgreSQL
 - Supabase SSR cookie integration
@@ -46,6 +46,7 @@ Verify the assignment before granting access. Never expose this operation throug
 - `npm run lint`
 - `npm run typecheck`
 - `npm run build`
+- `npm audit`
 
 ## Important implementation notes
 
@@ -53,7 +54,7 @@ Verify the assignment before granting access. Never expose this operation throug
 - `public.system_users` stores account metadata.
 - `public.user_roles` and `public.roles` store role assignments.
 - Members are separate from system users.
-- Middleware refreshes sessions; protected server pages independently verify identity, active status and role.
+- Next.js Proxy refreshes sessions; protected server pages independently verify identity, active status and role.
 - RLS is the final data-access boundary.
 - Member documents use the private `member-documents` Storage bucket.
 - No sample member records or fabricated dashboard metrics are included.

@@ -1,40 +1,61 @@
 # Noor El Alam Management System
 
-Bilingual (Arabic/English), RTL-aware management foundation built with Next.js 15, React 19, TypeScript and Supabase.
+A bilingual (Arabic/English), RTL-aware management workspace built with Next.js 15, React 19, TypeScript, Supabase Auth and PostgreSQL.
 
-## Included
-- Next.js App Router with /en and /ar locales.
-- Supabase SSR session refresh and browser/server clients.
-- Email/password sign-in and sign-out.
-- Server-side protected dashboard and ADMIN/MODERATOR profile roles.
-- PostgreSQL profile table, signup trigger and Row Level Security.
-- TypeScript, ESLint and CI validation.
+## Milestone 1
 
-Business modules such as customers, inventory, orders, finance and reporting are not invented in this foundation. Define their workflows and permissions before adding their data models.
+This repository contains the foundation: authentication, role-aware access, localized application shell, account preferences, database security foundations and deployment documentation. Operational workflows remain out of scope until their business rules are approved.
 
-## Setup
-1. Install Node.js 20.9+.
-2. Run npm install.
-3. Copy .env.example to .env.local.
-4. Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY.
-5. Apply supabase/migrations/0001_profiles_and_roles.sql in Supabase.
-6. Run npm run dev and open http://localhost:3000.
+## Technology
 
-## First administrator
-Create your account, find its UUID under Supabase Authentication > Users, then run this trusted SQL statement:
+- Next.js App Router and React Server Components
+- TypeScript (strict)
+- Supabase Auth and PostgreSQL
+- Supabase SSR cookie integration
+- Tailwind CSS with a product-specific tokenized CSS system
+- Vercel deployment
 
-    update public.profiles set role = 'ADMIN' where id = '<YOUR_AUTH_USER_UUID>';
+## Local development
 
-Never allow users to assign themselves ADMIN through a public endpoint.
+1. Use Node.js 22.
+2. Run `npm install`.
+3. Copy `.env.example` to `.env.local`.
+4. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
+5. Reconcile migrations with the live Supabase migration history before applying SQL.
+6. Run `npm run dev` and open `http://localhost:3000`.
+
+Only the Supabase publishable/anon key belongs in browser-visible configuration. Never expose a service-role or secret key in a `NEXT_PUBLIC_` variable.
+
+## Initial administrator provisioning
+
+There is no public Admin registration. Create the first Auth account through trusted Supabase administration. The Auth trigger creates a system-user record and assigns MODERATOR by default. Promote the intended first administrator using trusted SQL:
+
+```sql
+begin;
+delete from public.user_roles where user_id = '<AUTH_USER_UUID>';
+insert into public.user_roles (user_id,role_id)
+select '<AUTH_USER_UUID>'::uuid,id from public.roles where code='ADMIN';
+commit;
+```
+
+Verify the assignment before granting access. Never expose this operation through a public endpoint.
 
 ## Commands
-- npm run dev
-- npm run build
-- npm run start
-- npm run lint
-- npm run typecheck
 
-## Security
-The browser uses only the Supabase publishable/anon key. RLS is enabled on profiles. There is no client-side profile update policy, so users cannot change their own role through the public API. Every future business table needs explicit RLS policies before use.
+- `npm run dev`
+- `npm run lint`
+- `npm run typecheck`
+- `npm run build`
 
-This is the initial application foundation. It has not yet been connected to a real Supabase project, tested against project credentials or deployed.
+## Important implementation notes
+
+- Supabase Auth owns identity and password verification.
+- `public.system_users` stores account metadata.
+- `public.user_roles` and `public.roles` store role assignments.
+- Members are separate from system users.
+- Middleware refreshes sessions; protected server pages independently verify identity, active status and role.
+- RLS is the final data-access boundary.
+- Member documents use the private `member-documents` Storage bucket.
+- No sample member records or fabricated dashboard metrics are included.
+
+This milestone does not implement member, attendance, activity, production, task, evaluation, messaging, import/export or analytics workflows.

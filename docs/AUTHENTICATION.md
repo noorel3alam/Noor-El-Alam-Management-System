@@ -9,7 +9,7 @@ The current sign-in screen uses email and password through `signInWithPassword`.
 ## Session handling
 
 - Supabase SSR reads and writes session cookies through the Next.js server client.
-- Middleware refreshes cookies.
+- Next.js Proxy refreshes cookies.
 - Protected pages independently call `auth.getUser()`.
 - Inactive system users are signed out.
 - Logout invalidates the Supabase session.

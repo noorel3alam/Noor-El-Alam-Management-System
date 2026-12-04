@@ -36,7 +36,7 @@ export function AppShell({locale,name,role,logoUrl,children}:Props){
   {label:t.people,items:[{label:t.members,path:"/members",icon:"members"},{label:t.attendance,path:"/attendance",icon:"attendance"}]},
   {label:t.operations,items:[{label:t.activities,path:"/activities",icon:"activities"},{label:t.productions,path:"/productions",icon:"productions"},{label:t.tasks,path:"/tasks",icon:"tasks"}]},
   {label:t.insights,items:[{label:t.evaluations,icon:"insights"},{label:t.reports,path:"/insights",icon:"insights"}]},
-  {label:t.administration,items:[{label:t.users,icon:"admin"}]}
+  {label:t.administration,items:[{label:t.users,path:"/users",icon:"admin"}]}
  ];
  const currentLabel=active("/settings")?t.settings:active("/profile")?t.profile:(groups.flatMap(g=>g.items).find(i=>i.path&&active(i.path))?.label||t.overview);
  return <div className="app-frame">

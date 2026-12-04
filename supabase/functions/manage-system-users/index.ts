@@ -13,7 +13,8 @@ Deno.serve(async(req)=>{
  if(req.method!=="POST")return respond({ok:false,code:"method"},405);
  const authorization=req.headers.get("Authorization");
  if(!authorization?.startsWith("Bearer "))return respond({ok:false,code:"unauthorized"},401);
- const url=Deno.env.get("SUPABASE_URL")!,serviceKey=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+ const url=Deno.env.get("SUPABASE_URL")!,serviceKey=Deno.env.get("SUPABASE_SECRET_KEY")||Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+ if(!serviceKey)return respond({ok:false,code:"server_config"},500);
  const admin=createClient(url,serviceKey,{auth:{autoRefreshToken:false,persistSession:false}});
  const token=authorization.slice(7);
  const {data:authData,error:authError}=await admin.auth.getUser(token);
@@ -74,16 +75,17 @@ Deno.serve(async(req)=>{
    await audit(targetId,"ACCOUNT_ROLE_CHANGED",{from:targetRole,to:nextRole});
    return respond({ok:true});
   }
-  if(typeof input.is_active!=="boolean")return respond({ok:false,code:"invalid"},400);
-  if(targetRole==="ADMIN"&&target.is_active&&!input.is_active){
+  const nextActive=input.is_active===true||input.is_active==="true"?true:input.is_active===false||input.is_active==="false"?false:null;
+  if(nextActive===null)return respond({ok:false,code:"invalid"},400);
+  if(targetRole==="ADMIN"&&target.is_active&&!nextActive){
    const {data:all,error:allError}=await admin.from("system_users").select("id,is_active,user_roles!user_roles_user_id_fkey(role:roles(code))");
    if(allError)return respond({ok:false,code:"lookup_failed"},500);
    const admins=(all||[]).filter(row=>row.is_active&&roleOf(row as unknown as {user_roles:Assignment[]|Assignment|null})==="ADMIN");
    if(admins.length<=1)return respond({ok:false,code:"last_admin"},409);
   }
-  const {error:updateError}=await admin.from("system_users").update({is_active:input.is_active}).eq("id",targetId);
+  const {error:updateError}=await admin.from("system_users").update({is_active:nextActive}).eq("id",targetId);
   if(updateError)return respond({ok:false,code:"status_failed"},500);
-  await audit(targetId,input.is_active?"ACCOUNT_ACTIVATED":"ACCOUNT_SUSPENDED",{is_active:input.is_active});
+  await audit(targetId,nextActive?"ACCOUNT_ACTIVATED":"ACCOUNT_SUSPENDED",{is_active:nextActive});
   return respond({ok:true});
  }
  return respond({ok:false,code:"invalid_action"},400);

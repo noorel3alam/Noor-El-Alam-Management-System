@@ -493,3 +493,10 @@ a{ text-underline-offset:3px }
 .member-department-option:has(input:checked){background:var(--gold-soft);border-color:#d6c3a6;color:#654b2c}
 @media(max-width:1050px){.member-filter-form{grid-template-columns:repeat(2,minmax(0,1fr))}.member-search-field{grid-column:1/-1}.member-filter-actions{grid-column:1/-1}}
 @media(max-width:560px){.member-filter-form{grid-template-columns:1fr}.member-search-field,.member-filter-actions{grid-column:auto}.member-filter-actions>*{flex:1}.directory-result-line{flex-direction:column;gap:.2rem}.members-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+
+/* Member data stays left-to-right even when the surrounding interface is Arabic. */
+.member-data-ltr{direction:ltr!important;text-align:left!important;unicode-bidi:plaintext;}
+.member-filter-form{grid-template-columns:minmax(220px,1.5fr) repeat(4,minmax(135px,1fr)) auto;}
+@media(max-width:1050px){.member-filter-form{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.member-filter-form{grid-template-columns:1fr}}

@@ -1,0 +1,90 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.0";
+
+const corsHeaders={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, apikey, x-client-info, content-type","Access-Control-Allow-Methods":"POST, OPTIONS"};
+const respond=(body:Record<string,unknown>,status=200)=>new Response(JSON.stringify(body),{status,headers:{...corsHeaders,"Content-Type":"application/json"}});
+type Role="ADMIN"|"MODERATOR";
+type Assignment={role:{code:Role}|null};
+function roleOf(value:{user_roles:Assignment[]|Assignment|null}):Role|null{
+ const rows=Array.isArray(value.user_roles)?value.user_roles:value.user_roles?[value.user_roles]:[];
+ return rows.map(row=>row.role?.code).find((role):role is Role=>role==="ADMIN"||role==="MODERATOR")||null;
+}
+Deno.serve(async(req)=>{
+ if(req.method==="OPTIONS")return new Response("ok",{headers:corsHeaders});
+ if(req.method!=="POST")return respond({ok:false,code:"method"},405);
+ const authorization=req.headers.get("Authorization");
+ if(!authorization?.startsWith("Bearer "))return respond({ok:false,code:"unauthorized"},401);
+ const url=Deno.env.get("SUPABASE_URL")!,serviceKey=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+ const admin=createClient(url,serviceKey,{auth:{autoRefreshToken:false,persistSession:false}});
+ const token=authorization.slice(7);
+ const {data:authData,error:authError}=await admin.auth.getUser(token);
+ if(authError||!authData.user)return respond({ok:false,code:"unauthorized"},401);
+ const actorId=authData.user.id;
+ const {data:actor,error:actorError}=await admin.from("system_users").select("id,is_active,user_roles!user_roles_user_id_fkey(role:roles(code))").eq("id",actorId).maybeSingle();
+ if(actorError||!actor||!actor.is_active)return respond({ok:false,code:"forbidden"},403);
+ const actorRole=roleOf(actor as unknown as {user_roles:Assignment[]|Assignment|null});
+ if(!actorRole)return respond({ok:false,code:"forbidden"},403);
+ let input:Record<string,unknown>;try{input=await req.json();}catch{return respond({ok:false,code:"invalid"},400);}
+ const action=input.action;
+ const audit=async(targetId:string,verb:string,details:Record<string,unknown>)=>{
+  const {error}=await admin.from("system_user_audit_logs").insert({actor_user_id:actorId,target_user_id:targetId,action:verb,details});
+  if(error)console.error("Account audit event could not be saved",error);
+ };
+ if(action==="invite"){
+  const email=typeof input.email==="string"?input.email.trim().toLowerCase():"";
+  const displayName=typeof input.display_name==="string"?input.display_name.trim():"";
+  const requestedRole=input.role;
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>254||displayName.length<2||displayName.length>100||!(requestedRole==="ADMIN"||requestedRole==="MODERATOR"))return respond({ok:false,code:"invalid"},400);
+  if(actorRole!=="ADMIN"&&requestedRole!=="MODERATOR")return respond({ok:false,code:"forbidden"},403);
+  const {data:roleRow,error:roleError}=await admin.from("roles").select("id").eq("code",requestedRole).single();
+  if(roleError||!roleRow)return respond({ok:false,code:"role_missing"},500);
+  const {data:inviteData,error:inviteError}=await admin.auth.admin.inviteUserByEmail(email,{data:{display_name:displayName}});
+  if(inviteError){const duplicate=/already|registered|exists/i.test(inviteError.message);return respond({ok:false,code:duplicate?"duplicate":"invite_failed",message:inviteError.message},duplicate?409:400);}
+  const invitedId=inviteData.user.id;
+  const {error:profileError}=await admin.from("system_users").update({display_name:displayName,email}).eq("id",invitedId);
+  if(profileError)return respond({ok:false,code:"profile_failed"},500);
+  const {error:clearError}=await admin.from("user_roles").delete().eq("user_id",invitedId);
+  if(clearError)return respond({ok:false,code:"role_failed"},500);
+  const {error:assignError}=await admin.from("user_roles").insert({user_id:invitedId,role_id:roleRow.id});
+  if(assignError)return respond({ok:false,code:"role_failed"},500);
+  await audit(invitedId,"ACCOUNT_INVITED",{email,role:requestedRole});
+  return respond({ok:true,user_id:invitedId});
+ }
+ if(action==="role"||action==="active"){
+  if(actorRole!=="ADMIN")return respond({ok:false,code:"forbidden"},403);
+  const targetId=typeof input.user_id==="string"?input.user_id:"";
+  if(!/^[0-9a-f-]{36}$/i.test(targetId)||targetId===actorId)return respond({ok:false,code:"invalid_target"},400);
+  const {data:target,error:targetError}=await admin.from("system_users").select("id,is_active,user_roles!user_roles_user_id_fkey(role:roles(code))").eq("id",targetId).maybeSingle();
+  if(targetError||!target)return respond({ok:false,code:"not_found"},404);
+  const targetRole=roleOf(target as unknown as {user_roles:Assignment[]|Assignment|null});
+  if(action==="role"){
+   const nextRole=input.role;
+   if(!(nextRole==="ADMIN"||nextRole==="MODERATOR"))return respond({ok:false,code:"invalid"},400);
+   if(targetRole==="ADMIN"&&nextRole!=="ADMIN"&&target.is_active){
+    const {data:all,error:allError}=await admin.from("system_users").select("id,is_active,user_roles!user_roles_user_id_fkey(role:roles(code))");
+    if(allError)return respond({ok:false,code:"lookup_failed"},500);
+    const admins=(all||[]).filter(row=>row.is_active&&roleOf(row as unknown as {user_roles:Assignment[]|Assignment|null})==="ADMIN");
+    if(admins.length<=1)return respond({ok:false,code:"last_admin"},409);
+   }
+   const {data:roleRow,error:roleError}=await admin.from("roles").select("id").eq("code",nextRole).single();
+   if(roleError||!roleRow)return respond({ok:false,code:"role_missing"},500);
+   const {error:deleteError}=await admin.from("user_roles").delete().eq("user_id",targetId);
+   if(deleteError)return respond({ok:false,code:"role_failed"},500);
+   const {error:insertError}=await admin.from("user_roles").insert({user_id:targetId,role_id:roleRow.id});
+   if(insertError)return respond({ok:false,code:"role_failed"},500);
+   await audit(targetId,"ACCOUNT_ROLE_CHANGED",{from:targetRole,to:nextRole});
+   return respond({ok:true});
+  }
+  if(typeof input.is_active!=="boolean")return respond({ok:false,code:"invalid"},400);
+  if(targetRole==="ADMIN"&&target.is_active&&!input.is_active){
+   const {data:all,error:allError}=await admin.from("system_users").select("id,is_active,user_roles!user_roles_user_id_fkey(role:roles(code))");
+   if(allError)return respond({ok:false,code:"lookup_failed"},500);
+   const admins=(all||[]).filter(row=>row.is_active&&roleOf(row as unknown as {user_roles:Assignment[]|Assignment|null})==="ADMIN");
+   if(admins.length<=1)return respond({ok:false,code:"last_admin"},409);
+  }
+  const {error:updateError}=await admin.from("system_users").update({is_active:input.is_active}).eq("id",targetId);
+  if(updateError)return respond({ok:false,code:"status_failed"},500);
+  await audit(targetId,input.is_active?"ACCOUNT_ACTIVATED":"ACCOUNT_SUSPENDED",{is_active:input.is_active});
+  return respond({ok:true});
+ }
+ return respond({ok:false,code:"invalid_action"},400);
+});

@@ -7,7 +7,7 @@ type MemberRow={member_number:string|null;first_name:string;middle_name:string|n
 type Props={locale:"en"|"ar";members:MemberRow[]};
 type ImportRow={first_name:string;middle_name?:string;last_name:string;preferred_name?:string;national_id?:string;member_type:"PERMANENT"|"TEMPORARY";status:"ACTIVE"|"INACTIVE"|"SUSPENDED"|"FORMER_MEMBER";joined_on?:string;date_of_birth?:string;notes?:string;phone_number?:string};
 const aliases:Record<string,string>={
-"firstname":"first_name","first name":"first_name","الاسم الاول":"first_name","الاسم الأول":"first_name","الاسم":"full_name","full name":"full_name",
+"firstname":"first_name","first name":"first_name","الاسم الاول":"first_name","الاسم الأول":"first_name","الاسم":"full_name","full name":"full_name","رقم":"serial",
 "middlename":"middle_name","middle name":"middle_name","الاسم الاوسط":"middle_name","الاسم الأوسط":"middle_name",
 "lastname":"last_name","last name":"last_name","family name":"last_name","اسم العائلة":"last_name",
 "preferredname":"preferred_name","preferred name":"preferred_name","الاسم المفضل":"preferred_name",
@@ -26,7 +26,7 @@ function parseRows(rows:Record<string,unknown>[]):{valid:ImportRow[];errors:stri
   const row:Record<string,string>={};
   for(const [k,v] of Object.entries(raw)){const normalized=normalizeHeader(k);const key=aliases[normalized]||aliases[clean(k)]||normalized.replace(/[^a-z0-9]+/g,"_");row[key]=clean(v);}
   // Ignore completely empty spreadsheet rows (including rows that only contain a serial number).
-  const meaningful=Object.entries(row).filter(([key,value])=>key!=="رقم"&&key!=="_1"&&value.trim());
+  const meaningful=Object.entries(row).filter(([key,value])=>key!=="serial"&&key!=="_1"&&value.trim());
   if(!meaningful.length)return;
   let first=row.first_name||"",middle=row.middle_name||"",last=row.last_name||"";
   if(row.full_name&&!first&&!last){const parts=row.full_name.split(/\s+/).filter(Boolean);if(parts.length>=2){first=parts[0];last=parts[parts.length-1];middle=parts.slice(1,-1).join(" ");}}

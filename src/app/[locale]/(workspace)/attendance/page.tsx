@@ -2,11 +2,11 @@ import {isLocale} from "@/lib/i18n";
 import {requireUser} from "@/lib/auth";
 import {createActivity,recordAttendance} from "../actions";
 import AttendanceRoster from "./attendance-roster";
-type Member={id:string;first_name:string;last_name:string;member_number:string|null};
+type Member={id:string;first_name:string;last_name:string;member_number:string|null;departmentIds:string[];teamIds:string[]};
 export default async function AttendancePage({params,searchParams}:{params:Promise<{locale:string}>;searchParams:Promise<{error?:string;saved?:string;savedCount?:string;nothing?:string;activityCreated?:string}>}) {
  const {locale}=await params;if(!isLocale(locale))return null;const ar=locale==="ar",query=await searchParams,{supabase}=await requireUser(locale);
- const [{data:activities,error:activityError},{data:members}]=await Promise.all([
-  supabase.from("activities").select("id,title,activity_type,starts_at,ends_at,location,attendance_records(id,status,member_id)").is("archived_at",null).order("starts_at",{ascending:false}).limit(100),
+ const [{data:activities,error:activityError},{data:members},{data:departmentAssignments},{data:teamAssignments}]=await Promise.all([
+  supabase.from("activities").select("id,title,activity_type,starts_at,ends_at,location,department_id,team_id,attendance_records(id,status,member_id)").is("archived_at",null).order("starts_at",{ascending:false}).limit(100),
   supabase.from("members").select("id,first_name,last_name,member_number").eq("status","ACTIVE").is("archived_at",null).order("first_name").limit(500)
  ]);
  const activeMembers=(members||[]) as Member[],sessions=activities||[];

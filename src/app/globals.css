@@ -511,3 +511,7 @@ a{ text-underline-offset:3px }
 .member-photo-form{display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap;}
 .member-photo-form .form-field{min-width:min(100%,320px);}
 @media(max-width:640px){.member-photo-panel{align-items:flex-start;flex-direction:column;}.member-photo-preview{width:112px;height:112px;flex-basis:112px;}}
+
+/* Let each member name choose its own writing direction from its first strong character. */
+.member-name-auto{display:block!important;text-align:start!important;unicode-bidi:plaintext!important;}
+.member-name-auto[dir="auto"]{direction:inherit;}

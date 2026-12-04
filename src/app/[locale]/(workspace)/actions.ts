@@ -159,13 +159,13 @@ export async function saveOrganizationLogo(formData:FormData) {
 const activitySchema=z.object({title:z.string().trim().min(2).max(180),activity_type:z.enum(["WORKSHOP","REHEARSAL"]),description:z.string().trim().max(3000).optional(),starts_at:z.string().min(1),ends_at:z.string().optional(),location:z.string().trim().max(250).optional()});
 export async function createActivity(formData:FormData) {
  const locale=localeSchema.parse(formData.get("locale")),parsed=activitySchema.safeParse(Object.fromEntries(formData.entries()));
- if(!parsed.success)redirect("/"+locale+"/attendance?error=validation");
+ if(!parsed.success)redirect("/"+locale+"/activities?error=validation");
  const {supabase,user}=await requireUser(locale),v=parsed.data;
  const start=new Date(v.starts_at),end=v.ends_at?new Date(v.ends_at):null;
- if(Number.isNaN(start.getTime())||(end&& (Number.isNaN(end.getTime())||end<start)))redirect("/"+locale+"/attendance?error=dates");
+ if(Number.isNaN(start.getTime())||(end&& (Number.isNaN(end.getTime())||end<start)))redirect("/"+locale+"/activities?error=dates");
  const {error}=await supabase.from("activities").insert({title:v.title,activity_type:v.activity_type,description:clean(v.description),starts_at:start.toISOString(),ends_at:end?.toISOString()||null,location:clean(v.location),created_by:user.id});
- if(error){console.error("Activity creation failed.",error);redirect("/"+locale+"/attendance?error=activity");}
- revalidatePath("/"+locale+"/attendance");revalidatePath("/"+locale+"/insights");redirect("/"+locale+"/attendance?activityCreated=1");
+ if(error){console.error("Activity creation failed.",error);redirect("/"+locale+"/activities?error=activity");}
+ revalidatePath("/"+locale+"/attendance");revalidatePath("/"+locale+"/activities");revalidatePath("/"+locale+"/insights");redirect("/"+locale+"/activities?activityCreated=1");
 }
 export async function recordAttendance(formData:FormData) {
  const locale=localeSchema.parse(formData.get("locale")),activityId=z.string().uuid().parse(formData.get("activity_id")),memberId=z.string().uuid().parse(formData.get("member_id"));

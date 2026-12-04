@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { saveAttendanceRoster } from "./attendance-actions";
 
 type Member = { id: string; first_name: string; last_name: string; member_number: string | null };
@@ -13,6 +13,13 @@ type Activity = {
 type Status = "PRESENT" | "ABSENT" | "LATE" | "EXCUSED" | "LEFT_EARLY" | "UNMARKED";
 
 const statuses: Status[] = ["PRESENT", "ABSENT", "LATE", "EXCUSED", "LEFT_EARLY", "UNMARKED"];
+const initialStatuses = (activity?: Activity) => {
+  const next: Record<string, Status> = {};
+  for (const record of activity?.records || []) {
+    if (statuses.includes(record.status as Status)) next[record.member_id] = record.status as Status;
+  }
+  return next;
+};
 
 export default function AttendanceRoster({
   locale,
@@ -26,18 +33,8 @@ export default function AttendanceRoster({
   const ar = locale === "ar";
   const [activityId, setActivityId] = useState(activities[0]?.id || "");
   const [filter, setFilter] = useState("");
-  const [values, setValues] = useState<Record<string, Status>>({});
+  const [values, setValues] = useState<Record<string, Status>>(() => initialStatuses(activities[0]));
   const [notes, setNotes] = useState<Record<string, string>>({});
-
-  const selectedActivity = activities.find((activity) => activity.id === activityId);
-  useEffect(() => {
-    const next: Record<string, Status> = {};
-    for (const record of selectedActivity?.records || []) {
-      if (statuses.includes(record.status as Status)) next[record.member_id] = record.status as Status;
-    }
-    setValues(next);
-    setNotes({});
-  }, [activityId, selectedActivity]);
 
   const visibleMembers = useMemo(() => {
     const query = filter.trim().toLocaleLowerCase();
@@ -79,7 +76,7 @@ export default function AttendanceRoster({
         <input type="hidden" name="activity_id" value={activityId} />
         <input type="hidden" name="entries" value={JSON.stringify(entries)} />
         <div className="roster-toolbar">
-          <label className="form-field roster-activity"><span>{ar ? "النشاط" : "Activity"}</span><select className="input" value={activityId} onChange={(event) => setActivityId(event.target.value)}>{activities.map((activity) => <option key={activity.id} value={activity.id}>{activity.title} · {new Date(activity.startsAt).toLocaleDateString(ar ? "ar-EG" : "en-GB", { timeZone: "Africa/Cairo" })}</option>)}</select></label>
+          <label className="form-field roster-activity"><span>{ar ? "النشاط" : "Activity"}</span><select className="input" value={activityId} onChange={(event) => { const nextId = event.target.value; setActivityId(nextId); setValues(initialStatuses(activities.find((activity) => activity.id === nextId))); setNotes({}); }}>{activities.map((activity) => <option key={activity.id} value={activity.id}>{activity.title} · {new Date(activity.startsAt).toLocaleDateString(ar ? "ar-EG" : "en-GB", { timeZone: "Africa/Cairo" })}</option>)}</select></label>
           <label className="form-field roster-search"><span>{ar ? "بحث عن عضو" : "Find a member"}</span><input className="input" value={filter} onChange={(event) => setFilter(event.target.value)} placeholder={ar ? "الاسم أو رقم العضوية" : "Name or member number"} /></label>
         </div>
         <div className="roster-counts">

@@ -9,7 +9,7 @@ export async function POST(request:NextRequest) {
   const supabase=createServerClient(env.NEXT_PUBLIC_SUPABASE_URL,env.NEXT_PUBLIC_SUPABASE_ANON_KEY,{
     cookies:{
       getAll:()=>request.cookies.getAll(),
-      setAll:(cookies)=>cookies.forEach(({name,value,options})=>response.cookies.set(name,value,options))
+      setAll:(cookiesToSet:{name:string;value:string;options:Parameters<typeof response.cookies.set>[2]}[])=>cookiesToSet.forEach(({name,value,options})=>response.cookies.set(name,value,options))
     }
   });
   await supabase.auth.signOut();

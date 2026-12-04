@@ -69,7 +69,7 @@ begin
       left(last_name_value,100),
       nullif(left(btrim(coalesce(new.raw_user_meta_data->>'preferred_name','')),100),''),
       case
-        when coalesce(new.raw_user_meta_data->>'date_of_birth','') ~ '^\\d{4}-\\d{2}-\\d{2}$'
+        when coalesce(new.raw_user_meta_data->>'date_of_birth','') ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
         then (new.raw_user_meta_data->>'date_of_birth')::date
         else null
       end,

@@ -50,6 +50,17 @@ export async function createMember(formData:FormData) {
   member_type:input.member_type,status:input.status,joined_on:clean(input.joined_on),notes:clean(input.notes)
  }).select("id").single();
  if(error||!data){console.error("Member creation failed.",error);redirect("/"+locale+"/members?error=save");}
+ const photo=formData.get("profile_photo");
+ if(photo instanceof File&&photo.size>0){
+  const allowed:Record<string,string>={"image/jpeg":"jpg","image/png":"png","image/webp":"webp"};
+  const extension=allowed[photo.type];
+  if(!extension||photo.size>5*1024*1024)redirect("/"+locale+"/members?created=1&warning=photo");
+  const path=data.id+"/profile."+extension;
+  const {error:photoError}=await supabase.storage.from("member-photos").upload(path,photo,{upsert:true,contentType:photo.type,cacheControl:"3600"});
+  if(photoError){console.error("Member photo upload failed.",photoError);redirect("/"+locale+"/members?created=1&warning=photo");}
+  const {error:photoDbError}=await supabase.from("members").update({profile_photo_path:path}).eq("id",data.id);
+  if(photoDbError){console.error("Member photo path could not be saved.",photoDbError);redirect("/"+locale+"/members?created=1&warning=photo");}
+ }
  if(clean(input.phone_number)){
   const {error:phoneError}=await supabase.from("member_phones").insert({member_id:data.id,phone_number:input.phone_number,is_primary:true});
   if(phoneError){console.error("Member phone could not be saved.",phoneError);redirect("/"+locale+"/members?created=1&warning=phone");}
@@ -88,6 +99,21 @@ export async function updateMember(formData:FormData) {
  }
  revalidatePath("/"+locale+"/members");revalidatePath("/"+locale+"/members/"+memberId);revalidatePath("/"+locale+"/insights");
  redirect("/"+locale+"/members/"+memberId+"?saved=1");
+}
+export async function uploadMemberPhoto(formData:FormData) {
+ const locale=localeSchema.parse(formData.get("locale")),memberId=z.string().uuid().parse(formData.get("member_id"));
+ const {supabase,profile}=await requireUser(locale);
+ if(!["ADMIN","MODERATOR"].includes(profile.role))redirect("/"+locale+"/members/"+memberId+"?error=photoPermission");
+ const file=formData.get("profile_photo");
+ const allowed:Record<string,string>={"image/jpeg":"jpg","image/png":"png","image/webp":"webp"};
+ if(!(file instanceof File)||file.size===0||file.size>5*1024*1024||!allowed[file.type])redirect("/"+locale+"/members/"+memberId+"?error=photoFile");
+ const path=memberId+"/profile."+allowed[file.type];
+ const {error:uploadError}=await supabase.storage.from("member-photos").upload(path,file,{upsert:true,contentType:file.type,cacheControl:"3600"});
+ if(uploadError){console.error("Member photo upload failed.",uploadError);redirect("/"+locale+"/members/"+memberId+"?error=photoUpload");}
+ const {error:saveError}=await supabase.from("members").update({profile_photo_path:path,updated_at:new Date().toISOString()}).eq("id",memberId).is("archived_at",null);
+ if(saveError){console.error("Member photo path save failed.",saveError);redirect("/"+locale+"/members/"+memberId+"?error=photoSave");}
+ revalidatePath("/"+locale+"/members");revalidatePath("/"+locale+"/members/"+memberId);
+ redirect("/"+locale+"/members/"+memberId+"?photoSaved=1");
 }
 export async function archiveMember(formData:FormData) {
  const locale=localeSchema.parse(formData.get("locale")),memberId=z.string().uuid().parse(formData.get("member_id"));

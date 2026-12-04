@@ -7,30 +7,35 @@ type MemberRow={member_number:string|null;first_name:string;middle_name:string|n
 type Props={locale:"en"|"ar";members:MemberRow[]};
 type ImportRow={first_name:string;middle_name?:string;last_name:string;preferred_name?:string;national_id?:string;member_type:"PERMANENT"|"TEMPORARY";status:"ACTIVE"|"INACTIVE"|"SUSPENDED"|"FORMER_MEMBER";joined_on?:string;date_of_birth?:string;notes?:string;phone_number?:string};
 const aliases:Record<string,string>={
-"firstname":"first_name","first name":"first_name","الاسم الاول":"first_name","الاسم الأول":"first_name",
+"firstname":"first_name","first name":"first_name","الاسم الاول":"first_name","الاسم الأول":"first_name","الاسم":"full_name","full name":"full_name",
 "middlename":"middle_name","middle name":"middle_name","الاسم الاوسط":"middle_name","الاسم الأوسط":"middle_name",
 "lastname":"last_name","last name":"last_name","family name":"last_name","اسم العائلة":"last_name",
 "preferredname":"preferred_name","preferred name":"preferred_name","الاسم المفضل":"preferred_name",
-"nationalid":"national_id","national id":"national_id","رقم قومي":"national_id","الرقم القومي":"national_id",
+"nationalid":"national_id","national id":"national_id","رقم قومي":"national_id","رقم القومي":"national_id","الرقم القومي":"national_id",
 "membertype":"member_type","member type":"member_type","membership type":"member_type","نوع العضوية":"member_type",
 "status":"status","الحالة":"status","joinedon":"joined_on","join date":"joined_on","joined on":"joined_on","تاريخ الانضمام":"joined_on",
 "dateofbirth":"date_of_birth","date of birth":"date_of_birth","dob":"date_of_birth","تاريخ الميلاد":"date_of_birth",
-"notes":"notes","ملاحظات":"notes","phone":"phone_number","phone number":"phone_number","رقم الهاتف":"phone_number"
+"notes":"notes","ملاحظات":"notes","العنوان":"notes","phone":"phone_number","phone number":"phone_number","رقم الهاتف":"phone_number","رقم الموبايل":"phone_number"
 };
 const clean=(v:unknown)=>String(v??"").trim();
+const normalizeHeader=(v:unknown)=>clean(v).toLowerCase().replace(/[\u064B-\u065F\u0670\u0640]/g,"").replace(/[أإآ]/g,"ا").replace(/\s+/g," ");
 function dateValue(v:unknown){if(v instanceof Date&&!Number.isNaN(v.getTime()))return v.toISOString().slice(0,10);if(typeof v==="number"&&v>10000){const d=XLSX.SSF.parse_date_code(v);return d?String(d.y).padStart(4,"0")+"-"+String(d.m).padStart(2,"0")+"-"+String(d.d).padStart(2,"0"):"";}const s=clean(v);if(!s)return "";const iso=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);if(iso)return iso[1]+"-"+iso[2].padStart(2,"0")+"-"+iso[3].padStart(2,"0");const dmy=s.match(/^(\d{1,2})[\/. -](\d{1,2})[\/. -](\d{4})$/);if(dmy)return dmy[3]+"-"+dmy[2].padStart(2,"0")+"-"+dmy[1].padStart(2,"0");return "";}
 function parseRows(rows:Record<string,unknown>[]):{valid:ImportRow[];errors:string[]}{
  const valid:ImportRow[]=[],errors:string[]=[];
  rows.forEach((raw,i)=>{
   const row:Record<string,string>={};
-  for(const [k,v] of Object.entries(raw)){const key=aliases[clean(k).toLowerCase()]||aliases[clean(k)]||clean(k).toLowerCase().replace(/[^a-z0-9]+/g,"_");row[key]=clean(v);}
-  const first=row.first_name||"",last=row.last_name||"";
+  for(const [k,v] of Object.entries(raw)){const normalized=normalizeHeader(k);const key=aliases[normalized]||aliases[clean(k)]||normalized.replace(/[^a-z0-9]+/g,"_");row[key]=clean(v);}
+  // Ignore completely empty spreadsheet rows (including rows that only contain a serial number).
+  const meaningful=Object.entries(row).filter(([key,value])=>key!=="رقم"&&key!=="_1"&&value.trim());
+  if(!meaningful.length)return;
+  let first=row.first_name||"",middle=row.middle_name||"",last=row.last_name||"";
+  if(row.full_name&&!first&&!last){const parts=row.full_name.split(/\s+/).filter(Boolean);if(parts.length>=2){first=parts[0];last=parts[parts.length-1];middle=parts.slice(1,-1).join(" ");}}
   if(!first||!last){errors.push("Row "+(i+2)+": first name and last name are required.");return;}
   const typeRaw=(row.member_type||"PERMANENT").toUpperCase(),statusRaw=(row.status||"ACTIVE").toUpperCase();
   const member_type=typeRaw==="TEMPORARY"||typeRaw==="مؤقت"?"TEMPORARY":"PERMANENT";
   const statusMap:Record<string,ImportRow["status"]>={ACTIVE:"ACTIVE",INACTIVE:"INACTIVE",SUSPENDED:"SUSPENDED",FORMER_MEMBER:"FORMER_MEMBER","نشط":"ACTIVE","غير نشط":"INACTIVE","موقوف":"SUSPENDED","عضو سابق":"FORMER_MEMBER"};
   const status=statusMap[statusRaw]||"ACTIVE";
-  valid.push({first_name:first,middle_name:row.middle_name||undefined,last_name:last,preferred_name:row.preferred_name||undefined,national_id:row.national_id||undefined,member_type,status,joined_on:dateValue(row.joined_on)||undefined,date_of_birth:dateValue(row.date_of_birth)||undefined,notes:row.notes||undefined,phone_number:row.phone_number||undefined});
+  valid.push({first_name:first,middle_name:middle||undefined,last_name:last,preferred_name:row.preferred_name||undefined,national_id:row.national_id||undefined,member_type,status,joined_on:dateValue(row.joined_on)||undefined,date_of_birth:dateValue(row.date_of_birth)||undefined,notes:row.notes||undefined,phone_number:row.phone_number||undefined});
  });
  return {valid,errors};
 }

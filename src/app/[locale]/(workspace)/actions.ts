@@ -39,6 +39,11 @@ export async function createMember(formData:FormData) {
  const parsed=memberSchema.safeParse(Object.fromEntries(formData.entries()));
  if(!parsed.success)redirect("/"+locale+"/members?error=validation");
  const input=parsed.data,{supabase,user}=await requireUser(locale);
+ if(clean(input.national_id)){
+  const {data:duplicate,error:duplicateError}=await supabase.from("members").select("id").eq("national_id",clean(input.national_id)!).is("archived_at",null).limit(1).maybeSingle();
+  if(duplicateError){console.error("Member national ID check failed.",duplicateError);redirect("/"+locale+"/members?error=check");}
+  if(duplicate)redirect("/"+locale+"/members?error=duplicate");
+ }
  const {data,error}=await supabase.from("members").insert({
   first_name:input.first_name,middle_name:clean(input.middle_name),last_name:input.last_name,
   preferred_name:clean(input.preferred_name),date_of_birth:clean(input.date_of_birth),national_id:clean(input.national_id),
@@ -63,6 +68,11 @@ export async function updateMember(formData:FormData) {
  const parsed=memberSchema.safeParse(Object.fromEntries(formData.entries()));
  if(!parsed.success)redirect("/"+locale+"/members/"+memberId+"?error=validation");
  const input=parsed.data,{supabase}=await requireUser(locale);
+ if(clean(input.national_id)){
+  const {data:duplicate,error:duplicateError}=await supabase.from("members").select("id").eq("national_id",clean(input.national_id)!).neq("id",memberId).is("archived_at",null).limit(1).maybeSingle();
+  if(duplicateError){console.error("Member national ID check failed.",duplicateError);redirect("/"+locale+"/members/"+memberId+"?error=check");}
+  if(duplicate)redirect("/"+locale+"/members/"+memberId+"?error=duplicate");
+ }
  const {error}=await supabase.from("members").update({
   first_name:input.first_name,middle_name:clean(input.middle_name),last_name:input.last_name,
   preferred_name:clean(input.preferred_name),date_of_birth:clean(input.date_of_birth),national_id:clean(input.national_id),

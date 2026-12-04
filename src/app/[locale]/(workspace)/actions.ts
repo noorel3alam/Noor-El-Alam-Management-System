@@ -252,6 +252,10 @@ export async function recordAttendance(formData:FormData) {
  const status=z.enum(["PRESENT","ABSENT","LATE","EXCUSED","LEFT_EARLY"]).parse(formData.get("status"));
  const note=z.string().trim().max(1000).optional().parse(formData.get("note")||undefined);
  const {supabase,user}=await requireUser(locale);
+ const {data:activity}=await supabase.from("activities").select("id,department_id,team_id").eq("id",activityId).is("archived_at",null).maybeSingle();
+ if(!activity)redirect("/"+locale+"/attendance?error=activity");
+ if(activity.team_id){const {data:assignment}=await supabase.from("member_teams").select("member_id").eq("member_id",memberId).eq("team_id",activity.team_id).maybeSingle();if(!assignment)redirect("/"+locale+"/attendance?error=scope");}
+ else if(activity.department_id){const {data:assignment}=await supabase.from("member_departments").select("member_id").eq("member_id",memberId).eq("department_id",activity.department_id).maybeSingle();if(!assignment)redirect("/"+locale+"/attendance?error=scope");}
  const {data:old}=await supabase.from("attendance_records").select("id,status").eq("activity_id",activityId).eq("member_id",memberId).maybeSingle();
  const payload={activity_id:activityId,member_id:memberId,status,recorded_by:user.id,note:clean(note),recorded_at:new Date().toISOString()};
  const {error}=await supabase.from("attendance_records").upsert(payload,{onConflict:"activity_id,member_id"}).select("id").single();

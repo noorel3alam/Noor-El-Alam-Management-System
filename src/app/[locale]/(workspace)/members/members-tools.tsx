@@ -18,8 +18,7 @@ const aliases:Record<string,string>={
 "notes":"notes","ملاحظات":"notes","phone":"phone_number","phone number":"phone_number","رقم الهاتف":"phone_number"
 };
 const clean=(v:unknown)=>String(v??"").trim();
-function dateValue(v:unknown){if(v instanceof Date&&!Number.isNaN(v.getTime()))return v.toISOString().slice(0,10);const s=clean(v);if(!s)return "";if(/^\d{4}-\d{1,2}-\d{1,2}$/.test(s)){const d=new Date(s);return Number.isNaN(d.getTime())?"":d.toISOString().slice(0,10)}return s;}
-function parseRows(rows:Record<string,unknown>[]):{valid:ImportRow[];errors:string[]}{
+function dateValue(v:unknown){if(v instanceof Date&&!Number.isNaN(v.getTime()))return v.toISOString().slice(0,10);if(typeof v==="number"&&v>10000){const d=XLSX.SSF.parse_date_code(v);return d?String(d.y).padStart(4,"0")+"-"+String(d.m).padStart(2,"0")+"-"+String(d.d).padStart(2,"0"):"";}const s=clean(v);if(!s)return "";const iso=s.match(/^(\\d{4})-(\\d{1,2})-(\\d{1,2})$/);if(iso)return iso[1]+"-"+iso[2].padStart(2,"0")+"-"+iso[3].padStart(2,"0");const dmy=s.match(/^(\\d{1,2})[\\/. -](\\d{1,2})[\\/. -](\\d{4})$/);if(dmy)return dmy[3]+"-"+dmy[2].padStart(2,"0")+"-"+dmy[1].padStart(2,"0");return "";}\nfunction parseRows(rows:Record<string,unknown>[]):{valid:ImportRow[];errors:string[]}{
  const valid:ImportRow[]=[],errors:string[]=[];
  rows.forEach((raw,i)=>{
   const row:Record<string,string>={};
@@ -28,7 +27,7 @@ function parseRows(rows:Record<string,unknown>[]):{valid:ImportRow[];errors:stri
   if(!first||!last){errors.push("Row "+(i+2)+": first name and last name are required.");return;}
   const typeRaw=(row.member_type||"PERMANENT").toUpperCase(),statusRaw=(row.status||"ACTIVE").toUpperCase();
   const member_type=typeRaw==="TEMPORARY"||typeRaw==="مؤقت"?"TEMPORARY":"PERMANENT";
-  const status=["ACTIVE","INACTIVE","SUSPENDED","FORMER_MEMBER"].includes(statusRaw)?statusRaw as ImportRow["status"]:"ACTIVE";
+  const statusMap:Record<string,ImportRow["status"]>={ACTIVE:"ACTIVE",INACTIVE:"INACTIVE",SUSPENDED:"SUSPENDED",FORMER_MEMBER:"FORMER_MEMBER","نشط":"ACTIVE","غير نشط":"INACTIVE","موقوف":"SUSPENDED","عضو سابق":"FORMER_MEMBER"};\n  const status=statusMap[statusRaw]||"ACTIVE";
   valid.push({first_name:first,middle_name:row.middle_name||undefined,last_name:last,preferred_name:row.preferred_name||undefined,national_id:row.national_id||undefined,member_type,status,joined_on:dateValue(row.joined_on)||undefined,date_of_birth:dateValue(row.date_of_birth)||undefined,notes:row.notes||undefined,phone_number:row.phone_number||undefined});
  });
  return {valid,errors};

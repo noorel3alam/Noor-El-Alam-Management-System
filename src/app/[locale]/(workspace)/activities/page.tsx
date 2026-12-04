@@ -11,6 +11,7 @@ export default async function ActivitiesPage({ params, searchParams }: { params:
   const { supabase } = await requireUser(locale);
   const { data: activities, error } = await supabase.from("activities").select("id,title,activity_type,description,starts_at,ends_at,location,attendance_records(id,status)").is("archived_at", null).order("starts_at", { ascending: false }).limit(200);
   const rows = activities || [];
+  // eslint-disable-next-line react-hooks/purity
   const now = Date.now();
   const upcoming = rows.filter((activity) => new Date(activity.starts_at).getTime() >= now).length;
   const totalAttendance = rows.reduce((sum, activity) => sum + (activity.attendance_records?.length || 0), 0);

@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { saveAttendanceRoster } from "./attendance-actions";
 
-type Member = { id: string; first_name: string; last_name: string; member_number: string | null };
+type Member = { id: string; first_name: string; last_name: string; member_number: string | null; departmentIds:string[]; teamIds:string[] };
 type Activity = {
   id: string;
   title: string;
@@ -45,13 +45,13 @@ export default function AttendanceRoster({
         .toLocaleLowerCase()
         .includes(query),
     );
-  }, [filter, members]);
+  }, [filter, scopedMembers]);
 
   const counts = useMemo(() => {
     const result = { PRESENT: 0, ABSENT: 0, LATE: 0, EXCUSED: 0, LEFT_EARLY: 0, UNMARKED: 0 };
-    for (const member of members) result[values[member.id] || "UNMARKED"] += 1;
+    for (const member of scopedMembers) result[values[member.id] || "UNMARKED"] += 1;
     return result;
-  }, [members, values]);
+  }, [scopedMembers, values]);
 
   const entries = members
     .filter((member) => (values[member.id] || "UNMARKED") !== "UNMARKED")
@@ -69,7 +69,7 @@ export default function AttendanceRoster({
     <section className="data-panel attendance-roster">
       <div className="section-heading">
         <div><p className="eyebrow">{ar ? "كشف الحضور" : "ATTENDANCE ROSTER"}</p><h2>{ar ? "تسجيل حضور المجموعة" : "Take group attendance"}</h2><p className="muted">{ar ? "حدّد النشاط ثم سجّل أو عدّل حالة كل عضو واحفظ الكشف مرة واحدة." : "Choose a session, mark or update each member, then save the whole register once."}</p></div>
-        <span className="role-pill">{entries.length} / {members.length} {ar ? "تم تحديدهم" : "marked"}</span>
+        <span className="role-pill">{entries.length} / {scopedMembers.length} {ar ? "تم تحديدهم" : "marked"}</span>
       </div>
       <form action={saveAttendanceRoster} className="record-form">
         <input type="hidden" name="locale" value={locale} />
@@ -79,6 +79,7 @@ export default function AttendanceRoster({
           <label className="form-field roster-activity"><span>{ar ? "النشاط" : "Activity"}</span><select className="input" value={activityId} onChange={(event) => { const nextId = event.target.value; setActivityId(nextId); setValues(initialStatuses(activities.find((activity) => activity.id === nextId))); setNotes({}); }}>{activities.map((activity) => <option key={activity.id} value={activity.id}>{activity.title} · {new Date(activity.startsAt).toLocaleDateString(ar ? "ar-EG" : "en-GB", { timeZone: "Africa/Cairo" })}</option>)}</select></label>
           <label className="form-field roster-search"><span>{ar ? "بحث عن عضو" : "Find a member"}</span><input className="input" value={filter} onChange={(event) => setFilter(event.target.value)} placeholder={ar ? "الاسم أو رقم العضوية" : "Name or member number"} /></label>
         </div>
+        {(activities.find((activity)=>activity.id===activityId)?.teamId||activities.find((activity)=>activity.id===activityId)?.departmentId)&&<p className="muted">{ar?"يعرض الكشف أعضاء القسم أو الفريق المرتبط بالنشاط فقط.":"This roster is limited to members assigned to the activity’s department or team."}</p>}
         <div className="roster-counts">
           <span>{ar ? "حاضر" : "Present"} <strong>{counts.PRESENT}</strong></span>
           <span>{ar ? "غائب" : "Absent"} <strong>{counts.ABSENT}</strong></span>

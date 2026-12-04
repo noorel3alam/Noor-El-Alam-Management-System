@@ -55,7 +55,7 @@ export async function createMember(formData:FormData) {
   const allowed:Record<string,string>={"image/jpeg":"jpg","image/png":"png","image/webp":"webp"};
   const extension=allowed[photo.type];
   if(!extension||photo.size>5*1024*1024)redirect("/"+locale+"/members?created=1&warning=photo");
-  const path=data.id+"/profile."+extension;
+  const path=data.id+"/"+crypto.randomUUID()+"."+extension;
   const {error:photoError}=await supabase.storage.from("member-photos").upload(path,photo,{upsert:true,contentType:photo.type,cacheControl:"3600"});
   if(photoError){console.error("Member photo upload failed.",photoError);redirect("/"+locale+"/members?created=1&warning=photo");}
   const {error:photoDbError}=await supabase.from("members").update({profile_photo_path:path}).eq("id",data.id);
@@ -107,13 +107,34 @@ export async function uploadMemberPhoto(formData:FormData) {
  const file=formData.get("profile_photo");
  const allowed:Record<string,string>={"image/jpeg":"jpg","image/png":"png","image/webp":"webp"};
  if(!(file instanceof File)||file.size===0||file.size>5*1024*1024||!allowed[file.type])redirect("/"+locale+"/members/"+memberId+"?error=photoFile");
- const path=memberId+"/profile."+allowed[file.type];
- const {error:uploadError}=await supabase.storage.from("member-photos").upload(path,file,{upsert:true,contentType:file.type,cacheControl:"3600"});
+ const {data:member,error:memberError}=await supabase.from("members").select("profile_photo_path").eq("id",memberId).is("archived_at",null).maybeSingle();
+ if(memberError||!member)redirect("/"+locale+"/members/"+memberId+"?error=notfound");
+ const path=memberId+"/"+crypto.randomUUID()+"."+allowed[file.type];
+ const {error:uploadError}=await supabase.storage.from("member-photos").upload(path,file,{upsert:false,contentType:file.type,cacheControl:"3600"});
  if(uploadError){console.error("Member photo upload failed.",uploadError);redirect("/"+locale+"/members/"+memberId+"?error=photoUpload");}
  const {error:saveError}=await supabase.from("members").update({profile_photo_path:path,updated_at:new Date().toISOString()}).eq("id",memberId).is("archived_at",null);
- if(saveError){console.error("Member photo path save failed.",saveError);redirect("/"+locale+"/members/"+memberId+"?error=photoSave");}
+ if(saveError){await supabase.storage.from("member-photos").remove([path]);console.error("Member photo path save failed.",saveError);redirect("/"+locale+"/members/"+memberId+"?error=photoSave");}
+ if(member.profile_photo_path&&member.profile_photo_path!==path){
+  const {error:removeError}=await supabase.storage.from("member-photos").remove([member.profile_photo_path]);
+  if(removeError)console.error("Previous member photo could not be removed.",removeError);
+ }
  revalidatePath("/"+locale+"/members");revalidatePath("/"+locale+"/members/"+memberId);
  redirect("/"+locale+"/members/"+memberId+"?photoSaved=1");
+}
+export async function removeMemberPhoto(formData:FormData) {
+ const locale=localeSchema.parse(formData.get("locale")),memberId=z.string().uuid().parse(formData.get("member_id"));
+ const {supabase,profile}=await requireUser(locale);
+ if(!["ADMIN","MODERATOR"].includes(profile.role))redirect("/"+locale+"/members/"+memberId+"?error=photoPermission");
+ const {data:member,error:readError}=await supabase.from("members").select("profile_photo_path").eq("id",memberId).is("archived_at",null).maybeSingle();
+ if(readError||!member)redirect("/"+locale+"/members/"+memberId+"?error=notfound");
+ if(member.profile_photo_path){
+  const {error:removeError}=await supabase.storage.from("member-photos").remove([member.profile_photo_path]);
+  if(removeError){console.error("Member photo removal failed.",removeError);redirect("/"+locale+"/members/"+memberId+"?error=photoUpload");}
+ }
+ const {error:updateError}=await supabase.from("members").update({profile_photo_path:null,updated_at:new Date().toISOString()}).eq("id",memberId).is("archived_at",null);
+ if(updateError){console.error("Member photo reference could not be cleared.",updateError);redirect("/"+locale+"/members/"+memberId+"?error=photoSave");}
+ revalidatePath("/"+locale+"/members");revalidatePath("/"+locale+"/members/"+memberId);
+ redirect("/"+locale+"/members/"+memberId+"?photoRemoved=1");
 }
 export async function archiveMember(formData:FormData) {
  const locale=localeSchema.parse(formData.get("locale")),memberId=z.string().uuid().parse(formData.get("member_id"));

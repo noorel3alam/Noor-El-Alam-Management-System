@@ -18,7 +18,7 @@ const aliases:Record<string,string>={
 "notes":"notes","ملاحظات":"notes","phone":"phone_number","phone number":"phone_number","رقم الهاتف":"phone_number"
 };
 const clean=(v:unknown)=>String(v??"").trim();
-function dateValue(v:unknown){if(v instanceof Date&&!Number.isNaN(v.getTime()))return v.toISOString().slice(0,10);if(typeof v==="number"&&v>10000){const d=XLSX.SSF.parse_date_code(v);return d?String(d.y).padStart(4,"0")+"-"+String(d.m).padStart(2,"0")+"-"+String(d.d).padStart(2,"0"):"";}const s=clean(v);if(!s)return "";const iso=s.match(/^(\\d{4})-(\\d{1,2})-(\\d{1,2})$/);if(iso)return iso[1]+"-"+iso[2].padStart(2,"0")+"-"+iso[3].padStart(2,"0");const dmy=s.match(/^(\\d{1,2})[\\/. -](\\d{1,2})[\\/. -](\\d{4})$/);if(dmy)return dmy[3]+"-"+dmy[2].padStart(2,"0")+"-"+dmy[1].padStart(2,"0");return "";}
+function dateValue(v:unknown){if(v instanceof Date&&!Number.isNaN(v.getTime()))return v.toISOString().slice(0,10);if(typeof v==="number"&&v>10000){const d=XLSX.SSF.parse_date_code(v);return d?String(d.y).padStart(4,"0")+"-"+String(d.m).padStart(2,"0")+"-"+String(d.d).padStart(2,"0"):"";}const s=clean(v);if(!s)return "";const iso=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);if(iso)return iso[1]+"-"+iso[2].padStart(2,"0")+"-"+iso[3].padStart(2,"0");const dmy=s.match(/^(\d{1,2})[\/. -](\d{1,2})[\/. -](\d{4})$/);if(dmy)return dmy[3]+"-"+dmy[2].padStart(2,"0")+"-"+dmy[1].padStart(2,"0");return "";}
 function parseRows(rows:Record<string,unknown>[]):{valid:ImportRow[];errors:string[]}{
  const valid:ImportRow[]=[],errors:string[]=[];
  rows.forEach((raw,i)=>{

@@ -28,7 +28,8 @@ function parseRows(rows:Record<string,unknown>[]):{valid:ImportRow[];errors:stri
   if(!first||!last){errors.push("Row "+(i+2)+": first name and last name are required.");return;}
   const typeRaw=(row.member_type||"PERMANENT").toUpperCase(),statusRaw=(row.status||"ACTIVE").toUpperCase();
   const member_type=typeRaw==="TEMPORARY"||typeRaw==="مؤقت"?"TEMPORARY":"PERMANENT";
-  const statusMap:Record<string,ImportRow["status"]>={ACTIVE:"ACTIVE",INACTIVE:"INACTIVE",SUSPENDED:"SUSPENDED",FORMER_MEMBER:"FORMER_MEMBER","نشط":"ACTIVE","غير نشط":"INACTIVE","موقوف":"SUSPENDED","عضو سابق":"FORMER_MEMBER"};\n  const status=statusMap[statusRaw]||"ACTIVE";
+  const statusMap:Record<string,ImportRow["status"]>={ACTIVE:"ACTIVE",INACTIVE:"INACTIVE",SUSPENDED:"SUSPENDED",FORMER_MEMBER:"FORMER_MEMBER","نشط":"ACTIVE","غير نشط":"INACTIVE","موقوف":"SUSPENDED","عضو سابق":"FORMER_MEMBER"};
+  const status=statusMap[statusRaw]||"ACTIVE";
   valid.push({first_name:first,middle_name:row.middle_name||undefined,last_name:last,preferred_name:row.preferred_name||undefined,national_id:row.national_id||undefined,member_type,status,joined_on:dateValue(row.joined_on)||undefined,date_of_birth:dateValue(row.date_of_birth)||undefined,notes:row.notes||undefined,phone_number:row.phone_number||undefined});
  });
  return {valid,errors};

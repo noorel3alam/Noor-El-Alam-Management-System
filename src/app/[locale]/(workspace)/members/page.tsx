@@ -18,7 +18,11 @@ export default async function MembersPage({params,searchParams}:{params:Promise<
  const allRows=[...(firstPage.data||[])];let error=firstPage.error;
  if(!error&&allRows.length===1000){for(let start=1000;start<5000;start+=1000){const nextPage=await selectMembers().range(start,start+999);if(nextPage.error){error=nextPage.error;break;}allRows.push(...(nextPage.data||[]));if((nextPage.data||[]).length<1000)break;}}
  const members=allRows as Member[],departments=(departmentResult.data||[]) as Department[];
- const departmentById=new Map(departments.map(d=>[d.id,d]));\n const teams=teamResult.data||[];\n const teamById=new Map(teams.map(t=>[t.id,t]));\n const teamsByMember=new Map<string,string[]>();\n for(const row of teamAssignmentResult.data||[]){teamsByMember.set(row.member_id,[...(teamsByMember.get(row.member_id)||[]),row.team_id]);}
+ const departmentById=new Map(departments.map(d=>[d.id,d]));
+ const teams=teamResult.data||[];
+ const teamById=new Map(teams.map(t=>[t.id,t]));
+ const teamsByMember=new Map<string,string[]>();
+ for(const row of teamAssignmentResult.data||[]){teamsByMember.set(row.member_id,[...(teamsByMember.get(row.member_id)||[]),row.team_id]);}
  const departmentByMember=new Map<string,string[]>();
  for(const row of assignmentResult.data||[]){departmentByMember.set(row.member_id,[...(departmentByMember.get(row.member_id)||[]),row.department_id]);}
  const displayName=(m:Member)=>[m.preferred_name||m.first_name,m.middle_name,m.last_name].filter(Boolean).join(" ");
@@ -34,7 +38,8 @@ export default async function MembersPage({params,searchParams}:{params:Promise<
  const validStatuses=["ACTIVE","INACTIVE","SUSPENDED","FORMER_MEMBER","PENDING"];
  const statusFilter=validStatuses.includes(query.status||"")?query.status:"";
  const typeFilter=["PERMANENT","TEMPORARY"].includes(query.type||"")?query.type:"";
- const departmentFilter=departments.some(d=>d.id===query.department)?query.department:"";\n const teamFilter=teams.some(t=>t.id===query.team)?query.team:"";
+ const departmentFilter=departments.some(d=>d.id===query.department)?query.department:"";
+ const teamFilter=teams.some(t=>t.id===query.team)?query.team:"";
  const filteredRows=directoryMembers.filter(m=>{
   const matchesTerm=!term||[m.member_number,m.first_name,m.middle_name,m.last_name,m.preferred_name,m.national_id,...(m.member_phones||[]).map(p=>p.phone_number)].some(v=>v?.toLocaleLowerCase().includes(term));
   const matchesStatus=!statusFilter||m.status===statusFilter;
@@ -76,7 +81,8 @@ export default async function MembersPage({params,searchParams}:{params:Promise<
    <label className="form-field"><span>{ar?"الحالة":"Status"}</span><select className="input" name="status" defaultValue={statusFilter}><option value="">{ar?"كل الحالات":"All statuses"}</option><option value="ACTIVE">{ar?"نشط":"Active"}</option><option value="INACTIVE">{ar?"غير نشط":"Inactive"}</option><option value="SUSPENDED">{ar?"موقوف":"Suspended"}</option><option value="FORMER_MEMBER">{ar?"عضو سابق":"Former member"}</option></select></label>
    <label className="form-field"><span>{ar?"نوع العضوية":"Membership type"}</span><select className="input" name="type" defaultValue={typeFilter}><option value="">{ar?"كل الأنواع":"All types"}</option><option value="PERMANENT">{ar?"دائم":"Permanent"}</option><option value="TEMPORARY">{ar?"مؤقت":"Temporary"}</option></select></label>
    <label className="form-field"><span>{ar?"القسم":"Department"}</span><select className="input" name="department" defaultValue={departmentFilter}><option value="">{ar?"كل الأقسام":"All departments"}</option>{departments.map(d=><option key={d.id} value={d.id}>{ar?d.name_ar:d.name_en}</option>)}</select></label>
-   <label className="form-field"><span>{ar?"الفريق":"Team"}</span><select className="input" name="team" defaultValue={teamFilter}><option value="">{ar?"كل الفرق":"All teams"}</option>{teams.map(t=><option key={t.id} value={t.id}>{ar?t.name_ar:t.name_en}</option>)}</select></label>\n   <label className="form-field"><span>{ar?"الترتيب الأبجدي":"Alphabetical order"}</span><select className="input" name="sort" defaultValue={sortFilter}><option value="">{ar?"الترتيب الافتراضي":"Default order"}</option><option value="name_asc">{ar?"الاسم: أ إلى ي":"Name: A to Z"}</option><option value="name_desc">{ar?"الاسم: ي إلى أ":"Name: Z to A"}</option></select></label>
+   <label className="form-field"><span>{ar?"الفريق":"Team"}</span><select className="input" name="team" defaultValue={teamFilter}><option value="">{ar?"كل الفرق":"All teams"}</option>{teams.map(t=><option key={t.id} value={t.id}>{ar?t.name_ar:t.name_en}</option>)}</select></label>
+   <label className="form-field"><span>{ar?"الترتيب الأبجدي":"Alphabetical order"}</span><select className="input" name="sort" defaultValue={sortFilter}><option value="">{ar?"الترتيب الافتراضي":"Default order"}</option><option value="name_asc">{ar?"الاسم: أ إلى ي":"Name: A to Z"}</option><option value="name_desc">{ar?"الاسم: ي إلى أ":"Name: Z to A"}</option></select></label>
    <div className="member-filter-actions"><button className="button" type="submit">{ar?"تطبيق الفلاتر":"Apply filters"}</button><Link className="button button-secondary" href={"/"+locale+"/members"}>{ar?"مسح":"Clear"}</Link></div>
   </form>
   <div className="directory-result-line"><span>{ar?"النتائج":"Results"}: <strong>{filtered.length}</strong> / {directoryMembers.length}</span><span>{ar?"التصدير يتبع النتائج المفلترة":"Exports follow the filtered results"}</span></div>

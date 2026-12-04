@@ -59,7 +59,7 @@ export async function updateMember(formData:FormData) {
  if(!parsed.success)redirect("/"+locale+"/members/"+memberId+"?error=validation");
  const input=parsed.data,{supabase}=await requireUser(locale);
  const {error}=await supabase.from("members").update({
-  member_number:clean(input.member_number),first_name:input.first_name,middle_name:clean(input.middle_name),last_name:input.last_name,
+  first_name:input.first_name,middle_name:clean(input.middle_name),last_name:input.last_name,
   preferred_name:clean(input.preferred_name),date_of_birth:clean(input.date_of_birth),national_id:clean(input.national_id),
   member_type:input.member_type,joined_on:clean(input.joined_on),notes:clean(input.notes),updated_at:new Date().toISOString()
  }).eq("id",memberId).is("archived_at",null);

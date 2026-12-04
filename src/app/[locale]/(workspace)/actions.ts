@@ -95,6 +95,67 @@ export async function updateMemberStatus(formData:FormData) {
  revalidatePath("/"+locale+"/members");revalidatePath("/"+locale+"/members/"+memberId);revalidatePath("/"+locale+"/insights");
  redirect("/"+locale+"/members/"+memberId+"?saved=1");
 }
+
+const importRowSchema=z.object({
+ first_name:z.string().trim().min(1).max(100),middle_name:z.string().trim().max(100).optional(),last_name:z.string().trim().min(1).max(100),
+ preferred_name:z.string().trim().max(100).optional(),national_id:z.string().trim().max(40).optional(),phone_number:z.string().trim().max(40).optional(),
+ member_type:z.enum(["PERMANENT","TEMPORARY"]).default("PERMANENT"),status:z.enum(["ACTIVE","INACTIVE","SUSPENDED","FORMER_MEMBER"]).default("ACTIVE"),
+ joined_on:z.string().date().optional(),date_of_birth:z.string().date().optional(),notes:z.string().trim().max(4000).optional()
+});
+export async function importMembers(formData:FormData) {
+ const locale=localeSchema.parse(formData.get("locale")),raw=formData.get("rows");
+ if(typeof raw!=="string"||raw.length>1_000_000)redirect("/"+locale+"/members?importError=file");
+ let decoded:unknown;try{decoded=JSON.parse(raw)}catch{redirect("/"+locale+"/members?importError=file");}
+ const parsed=z.array(importRowSchema).min(1).max(200).safeParse(decoded);
+ if(!parsed.success)redirect("/"+locale+"/members?importError=validation");
+ const {supabase,user}=await requireUser(locale);
+ const incoming=parsed.data;
+ const ids=[...new Set(incoming.map(r=>clean(r.national_id)).filter((v):v is string=>!!v))];
+ const existing=new Set<string>();
+ for(let i=0;i<ids.length;i+=100){
+  const {data,error}=await supabase.from("members").select("national_id").in("national_id",ids.slice(i,i+100)).is("archived_at",null);
+  if(error){console.error("Member import duplicate check failed.",error);redirect("/"+locale+"/members?importError=check");}
+  for(const row of data||[])if(row.national_id)existing.add(row.national_id);
+ }
+ const seen=new Set<string>(),accepted:typeof incoming=[];
+ let skipped=0;
+ for(const row of incoming){
+  const id=clean(row.national_id);
+  if((id&& (existing.has(id)||seen.has(id)))){skipped++;continue;}
+  if(id)seen.add(id);
+  accepted.push(row);
+ }
+ if(!accepted.length)redirect("/"+locale+"/members?imported=0&skipped="+skipped);
+ const payload=accepted.map(r=>({first_name:r.first_name,middle_name:clean(r.middle_name),last_name:r.last_name,preferred_name:clean(r.preferred_name),national_id:clean(r.national_id),member_type:r.member_type,status:r.status,joined_on:clean(r.joined_on),date_of_birth:clean(r.date_of_birth),notes:clean(r.notes)}));
+ const {data:created,error}=await supabase.from("members").insert(payload).select("id,member_number,first_name,middle_name,last_name,national_id");
+ if(error||!created){console.error("Member import failed.",error);redirect("/"+locale+"/members?importError=save");}
+ const phoneRows: {member_id:string;phone_number:string;is_primary:boolean}[]=[];
+ const byNational=new Map(created.filter(m=>m.national_id).map(m=>[m.national_id as string,m.id]));
+ const byName=new Map<string,string[]>();
+ for(const m of created){const k=[m.first_name,m.middle_name||"",m.last_name].join("|").toLocaleLowerCase();byName.set(k,[...(byName.get(k)||[]),m.id]);}
+ for(const row of accepted){if(!clean(row.phone_number))continue;const id=clean(row.national_id);let memberId=id?byNational.get(id):undefined;if(!memberId){const k=[row.first_name,clean(row.middle_name)||"",row.last_name].join("|").toLocaleLowerCase();memberId=byName.get(k)?.shift();}if(memberId)phoneRows.push({member_id:memberId,phone_number:clean(row.phone_number)!,is_primary:true});}
+ if(phoneRows.length){const {error:phoneError}=await supabase.from("member_phones").insert(phoneRows);if(phoneError)console.error("Some imported member phone numbers could not be saved.",phoneError);}
+ const nonActive=accepted.filter(r=>r.status!=="ACTIVE");
+ if(nonActive.length){const history:{member_id:string;old_status:null;new_status:"INACTIVE"|"SUSPENDED"|"FORMER_MEMBER";changed_by:string;reason:string}[]=[];for(const row of nonActive){const match=created.find(m=>m.national_id&&m.national_id===clean(row.national_id))||created.find(m=>m.first_name===row.first_name&&m.last_name===row.last_name);if(match)history.push({member_id:match.id,old_status:null,new_status:row.status as "INACTIVE"|"SUSPENDED"|"FORMER_MEMBER",changed_by:user.id,reason:"Initial status from Excel import"});}if(history.length)await supabase.from("member_status_history").insert(history);}
+ revalidatePath("/"+locale+"/members");revalidatePath("/"+locale+"/insights");
+ redirect("/"+locale+"/members?imported="+created.length+"&skipped="+skipped);
+}
+export async function saveOrganizationLogo(formData:FormData) {
+ const locale=localeSchema.parse(formData.get("locale"));
+ const {supabase,user,profile}=await requireUser(locale);
+ if(profile.role!=="ADMIN")redirect("/"+locale+"/settings?error=permission");
+ const file=formData.get("logo");
+ if(!(file instanceof File)||file.size===0||file.size>5*1024*1024||!["image/png","image/jpeg","image/webp","image/svg+xml","image/x-icon","image/vnd.microsoft.icon"].includes(file.type))redirect("/"+locale+"/settings?error=file");
+ const {error:uploadError}=await supabase.storage.from("brand-assets").upload("organization/logo",file,{upsert:true,contentType:file.type,cacheControl:"0"});
+ if(uploadError){console.error("Organization logo upload failed.",uploadError);redirect("/"+locale+"/settings?error=upload");}
+ const {data}=supabase.storage.from("brand-assets").getPublicUrl("organization/logo");
+ const logoUrl=data.publicUrl+"?v="+Date.now();
+ const {error}=await supabase.from("organization_settings").upsert({id:true,logo_url:logoUrl,updated_at:new Date().toISOString(),updated_by:user.id},{onConflict:"id"});
+ if(error){console.error("Organization logo setting could not be saved.",error);redirect("/"+locale+"/settings?error=save");}
+ revalidatePath("/"+locale+"/settings");revalidatePath("/"+locale+"/members");revalidatePath("/site-icon");
+ redirect("/"+locale+"/settings?saved=1");
+}
+
 const activitySchema=z.object({title:z.string().trim().min(2).max(180),activity_type:z.enum(["WORKSHOP","REHEARSAL"]),description:z.string().trim().max(3000).optional(),starts_at:z.string().min(1),ends_at:z.string().optional(),location:z.string().trim().max(250).optional()});
 export async function createActivity(formData:FormData) {
  const locale=localeSchema.parse(formData.get("locale")),parsed=activitySchema.safeParse(Object.fromEntries(formData.entries()));

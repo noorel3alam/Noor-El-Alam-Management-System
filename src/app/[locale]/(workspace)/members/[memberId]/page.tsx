@@ -33,7 +33,7 @@ export default async function MemberDetailPage({params,searchParams}:{params:Pro
   <section className="page-heading"><div><p className="eyebrow">{ar?"ملف العضو":"MEMBER PROFILE"}</p><h1>{name}</h1><p className="page-subtitle">{member.member_number||"—"} · {member.member_type==="PERMANENT"?(ar?"عضوية دائمة":"Permanent member"):(ar?"عضوية مؤقتة":"Temporary member")}</p></div><span className={"status-chip status-"+member.status.toLowerCase()}>{statusText(member.status)}</span></section>
   {query.saved==="1"&&<p className="success-banner">{ar?"تم حفظ التعديلات بنجاح.":"Changes saved successfully."}</p>}
   {query.departmentsSaved==="1"&&<p className="success-banner">{ar?"تم تحديث الأقسام.":"Department assignments updated."}</p>}
-  {query.error&&<p className="form-alert" role="alert">{ar?"تعذر حفظ التغييرات. تحقق من الصلاحيات والبيانات.":"Could not save the changes. Check permissions and input data."}</p>}
+  {query.error&&<p className="form-alert" role="alert">{query.error==="duplicate"?(ar?"الرقم القومي مسجل بالفعل لعضو آخر.":"This national ID is already assigned to another member."):ar?"تعذر حفظ التغييرات. تحقق من الصلاحيات والبيانات.":"Could not save the changes. Check permissions and input data."}</p>}
   <div className="stats-grid members-stats">
    <article className="stat-card"><small>{ar?"نسبة الحضور":"Attendance rate"}</small><strong>{attendanceRate}%</strong><span className="muted">{ar?"آخر 50 سجل":"Latest 50 records"}</span></article>
    <article className="stat-card"><small>{ar?"حاضر":"Present"}</small><strong>{presentCount}</strong></article>

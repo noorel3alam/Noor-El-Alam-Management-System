@@ -515,3 +515,5 @@ a{ text-underline-offset:3px }
 /* Let each member name choose its own writing direction from its first strong character. */
 .member-name-auto{display:block!important;text-align:right!important;unicode-bidi:plaintext!important;}
 .member-name-auto[dir="auto"]{direction:inherit;}
+
+.status-pending{border-color:color-mix(in srgb,var(--gold) 45%,var(--line));background:var(--gold-soft);color:var(--gold)}

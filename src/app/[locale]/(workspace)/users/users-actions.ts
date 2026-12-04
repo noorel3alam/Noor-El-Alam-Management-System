@@ -7,7 +7,7 @@ const localeSchema=z.enum(["en","ar"]);
 async function invoke(locale:"en"|"ar",body:Record<string,string>){
  const {supabase}=await requireUser(locale);
  const {data,error}=await supabase.functions.invoke("manage-system-users",{body});
- if(error||!data?.ok){const code=String(data?.code||"operation");console.error("System account management failed.",error||data);redirect("/"+locale+"/users?error="+(code==="duplicate"?"duplicate":"operation"));}
+ if(error||!data?.ok){const code=String(data?.code||"operation");console.error("System account management failed.",error||data);redirect("/"+locale+"/users?error="+(code==="duplicate"?"duplicate":code==="last_admin"?"last_admin":"operation"));}
  revalidatePath("/"+locale+"/users");
 }
 export async function createSystemAccount(formData:FormData){

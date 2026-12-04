@@ -50,7 +50,9 @@ export async function updateMemberTeams(formData:FormData){
  const {data:member}=await supabase.from("members").select("id").eq("id",member_id).is("archived_at",null).maybeSingle();
  if(!member)redirect("/"+locale+"/members");
  let validIds:string[]=[];
- if(team_ids.length){const {data,error}=await supabase.from("teams").select("id").in("id",team_ids).eq("is_active",true).is("archived_at",null);if(error)redirect("/"+locale+"/members/"+member_id+"?error=teams");validIds=(data||[]).map(t=>t.id);if(validIds.length!==new Set(team_ids).size)redirect("/"+locale+"/members/"+member_id+"?error=teams");}
+ let departmentIds:string[]=[];
+ if(team_ids.length){const {data,error}=await supabase.from("teams").select("id,department_id").in("id",team_ids).eq("is_active",true).is("archived_at",null);if(error)redirect("/"+locale+"/members/"+member_id+"?error=teams");validIds=(data||[]).map(t=>t.id);departmentIds=[...new Set((data||[]).map(t=>t.department_id))];if(validIds.length!==new Set(team_ids).size)redirect("/"+locale+"/members/"+member_id+"?error=teams");}
+ if(departmentIds.length){const {data:existing,error}=await supabase.from("member_departments").select("department_id").eq("member_id",member_id);if(error)redirect("/"+locale+"/members/"+member_id+"?error=teams");const current=new Set((existing||[]).map(row=>row.department_id));const missing=departmentIds.filter(id=>!current.has(id));if(missing.length){const {error:assignError}=await supabase.from("member_departments").insert(missing.map(department_id=>({member_id,department_id})));if(assignError)redirect("/"+locale+"/members/"+member_id+"?error=teams");}}
  const {error:deleteError}=await supabase.from("member_teams").delete().eq("member_id",member_id);
  if(deleteError)redirect("/"+locale+"/members/"+member_id+"?error=teams");
  if(validIds.length){const {error}=await supabase.from("member_teams").insert(validIds.map(team_id=>({member_id,team_id})));if(error){console.error("Member team assignments failed",error);redirect("/"+locale+"/members/"+member_id+"?error=teams");}}

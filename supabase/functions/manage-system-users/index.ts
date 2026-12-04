@@ -55,6 +55,25 @@ Deno.serve(async(req)=>{
   await audit(invitedId,"ACCOUNT_INVITED",{email,role:requestedRole});
   return respond({ok:true,user_id:invitedId});
  }
+ if(action==="delete"){
+  if(actorRole!=="ADMIN")return respond({ok:false,code:"forbidden"},403);
+  const targetId=typeof input.user_id==="string"?input.user_id:"";
+  if(!/^[0-9a-f-]{36}$/i.test(targetId)||targetId===actorId)return respond({ok:false,code:"invalid_target"},400);
+  const {data:target,error:targetError}=await admin.from("system_users").select("id,is_active,user_roles!user_roles_user_id_fkey(role:roles(code))").eq("id",targetId).maybeSingle();
+  if(targetError||!target)return respond({ok:false,code:"not_found"},404);
+  const targetRole=roleOf(target as unknown as {user_roles:Assignment[]|Assignment|null});
+  if(!targetRole)return respond({ok:false,code:"invalid_target"},400);
+  if(targetRole==="ADMIN"&&target.is_active){
+   const {data:all,error:allError}=await admin.from("system_users").select("id,is_active,user_roles!user_roles_user_id_fkey(role:roles(code))");
+   if(allError)return respond({ok:false,code:"lookup_failed"},500);
+   const admins=(all||[]).filter(row=>row.is_active&&roleOf(row as unknown as {user_roles:Assignment[]|Assignment|null})==="ADMIN");
+   if(admins.length<=1)return respond({ok:false,code:"last_admin"},409);
+  }
+  await audit(targetId,"ACCOUNT_DELETED",{role:targetRole});
+  const {error:deleteError}=await admin.auth.admin.deleteUser(targetId);
+  if(deleteError){console.error("System account deletion failed",deleteError);return respond({ok:false,code:"delete_failed"},400);}
+  return respond({ok:true});
+ }
  if(action==="role"||action==="active"){
   if(actorRole!=="ADMIN")return respond({ok:false,code:"forbidden"},403);
   const targetId=typeof input.user_id==="string"?input.user_id:"";

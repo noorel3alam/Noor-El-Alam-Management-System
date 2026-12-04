@@ -13,7 +13,7 @@ export function AppShell({locale,name,role,preferredTheme,children}:Props){
  useEffect(()=>{document.documentElement.dataset.theme=theme;try{localStorage.setItem("noor-theme",theme)}catch{/* session-only preference */}},[theme]);
  useEffect(()=>{if(!menuOpen)return;const close=(e:KeyboardEvent)=>{if(e.key==="Escape")setMenuOpen(false)};window.addEventListener("keydown",close);return()=>window.removeEventListener("keydown",close)},[menuOpen]);
  const active=(path:string)=>pathname.endsWith(path);
- const groups=[{label:t.workspace,items:[{label:t.overview,path:"/dashboard",icon:"grid"}]},{label:t.people,items:[{label:t.members,icon:"users"},{label:t.attendance,icon:"calendar"}]},{label:t.operations,items:[{label:t.activities,icon:"activities"},{label:t.productions,icon:"productions"},{label:t.tasks,icon:"tasks"}]},{label:t.insights,items:[{label:t.evaluations,icon:"chart"},{label:t.reports,icon:"chart"}]},{label:t.administration,items:[{label:t.users,icon:"shield"}]}] as const;
+ const groups: {label:string;items:{label:string;path?:string;icon:keyof typeof glyphs}[]}[]=[{label:t.workspace,items:[{label:t.overview,path:"/dashboard",icon:"grid"}]},{label:t.people,items:[{label:t.members,icon:"users"},{label:t.attendance,icon:"calendar"}]},{label:t.operations,items:[{label:t.activities,icon:"activities"},{label:t.productions,icon:"productions"},{label:t.tasks,icon:"tasks"}]},{label:t.insights,items:[{label:t.evaluations,icon:"chart"},{label:t.reports,icon:"chart"}]},{label:t.administration,items:[{label:t.users,icon:"shield"} ]}];
  return <div className="app-frame">
   {menuOpen&&<button className="sidebar-backdrop" type="button" aria-label={t.close} onClick={()=>setMenuOpen(false)}/>}
   <aside className={menuOpen?"sidebar sidebar-open":"sidebar"}>

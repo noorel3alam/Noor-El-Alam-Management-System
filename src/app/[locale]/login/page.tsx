@@ -1,11 +1,13 @@
 "use client";
 import {useState,type FormEvent} from "react";
 import Link from "next/link";
-import {useParams,useRouter} from "next/navigation";
+import {useParams,useRouter,useSearchParams} from "next/navigation";
 import {createClient} from "@/lib/supabase/client";
 import {isLocale,messages} from "@/lib/i18n";
 export default function LoginPage() {
- const params=useParams<{locale:string}>();const router=useRouter();const locale=isLocale(params.locale)?params.locale:"en";const t=messages[locale];
+ const params=useParams<{locale:string}>();const router=useRouter();const searchParams=useSearchParams();const locale=isLocale(params.locale)?params.locale:"en";const t=messages[locale];
+ const redirectError=searchParams.get("error");
+ const redirectMessage=redirectError==="profile"?t.profileError:redirectError==="configuration"?t.configurationError:redirectError==="inactive"?t.inactiveError:"";
  const [email,setEmail]=useState("");const [password,setPassword]=useState("");const [error,setError]=useState("");const [busy,setBusy]=useState(false);
  async function submit(event:FormEvent<HTMLFormElement>) {
   event.preventDefault();setBusy(true);setError("");
@@ -24,7 +26,7 @@ export default function LoginPage() {
   </section>
   <section className="auth-form-side"><div className="auth-form-top"><span>{locale==="ar"?"مرحباً بعودتك":"WELCOME BACK"}</span><Link href={locale==="ar"?"/en/login":"/ar/login"}>{locale==="ar"?"English":"العربية"}</Link></div>
    <form className="auth-card" onSubmit={submit}><div className="auth-symbol" aria-hidden="true">ن</div><p className="eyebrow">{locale==="ar"?"تسجيل دخول آمن":"SECURE SIGN IN"}</p><h2>{t.signIn}</h2><p className="auth-intro">{locale==="ar"?"أدخل بيانات حساب النظام للمتابعة.":"Use your system account credentials to continue."}</p>
-    {error&&<p className="form-alert" role="alert">{error}</p>}
+    {(error||redirectMessage)&&<p className="form-alert" role="alert">{error||redirectMessage}</p>}
     <label className="form-field"><span>{t.email}</span><input className="input" type="email" autoComplete="username" inputMode="email" required value={email} onChange={event=>setEmail(event.target.value)} placeholder="name@example.com"/></label>
     <label className="form-field"><span>{t.password}</span><input className="input" type="password" autoComplete="current-password" required value={password} onChange={event=>setPassword(event.target.value)}/></label>
     <button className="button auth-submit" type="submit" disabled={busy}>{busy?t.signingIn:t.signIn}<span aria-hidden="true">↗</span></button>

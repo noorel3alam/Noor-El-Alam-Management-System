@@ -8,6 +8,8 @@ type Activity = {
   id: string;
   title: string;
   startsAt: string;
+  departmentId: string | null;
+  teamId: string | null;
   records: { member_id: string; status: string }[];
 };
 type Status = "PRESENT" | "ABSENT" | "LATE" | "EXCUSED" | "LEFT_EARLY" | "UNMARKED";
@@ -36,10 +38,17 @@ export default function AttendanceRoster({
   const [values, setValues] = useState<Record<string, Status>>(() => initialStatuses(activities[0]));
   const [notes, setNotes] = useState<Record<string, string>>({});
 
+  const scopedMembers = useMemo(() => {
+    const activity = activities.find((item) => item.id === activityId);
+    if (activity?.teamId) return members.filter((member) => member.teamIds.includes(activity.teamId!));
+    if (activity?.departmentId) return members.filter((member) => member.departmentIds.includes(activity.departmentId!));
+    return members;
+  }, [activityId, activities, members]);
+
   const visibleMembers = useMemo(() => {
     const query = filter.trim().toLocaleLowerCase();
-    if (!query) return members;
-    return members.filter((member) =>
+    if (!query) return scopedMembers;
+    return scopedMembers.filter((member) =>
       [member.first_name, member.last_name, member.member_number || ""]
         .join(" ")
         .toLocaleLowerCase()
@@ -53,7 +62,7 @@ export default function AttendanceRoster({
     return result;
   }, [scopedMembers, values]);
 
-  const entries = members
+  const entries = scopedMembers
     .filter((member) => (values[member.id] || "UNMARKED") !== "UNMARKED")
     .map((member) => ({
       member_id: member.id,

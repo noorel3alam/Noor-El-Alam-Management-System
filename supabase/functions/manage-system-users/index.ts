@@ -69,9 +69,18 @@ Deno.serve(async(req)=>{
    const admins=(all||[]).filter(row=>row.is_active&&roleOf(row as unknown as {user_roles:Assignment[]|Assignment|null})==="ADMIN");
    if(admins.length<=1)return respond({ok:false,code:"last_admin"},409);
   }
+  const {data:roleRow,error:roleLookupError}=await admin.from("roles").select("id").eq("code",targetRole).single();
+  if(roleLookupError||!roleRow)return respond({ok:false,code:"role_missing"},500);
   await audit(targetId,"ACCOUNT_DELETED",{role:targetRole});
+  const {error:assignmentDeleteError}=await admin.from("user_roles").delete().eq("user_id",targetId);
+  if(assignmentDeleteError)return respond({ok:false,code:"role_failed"},500);
   const {error:deleteError}=await admin.auth.admin.deleteUser(targetId);
-  if(deleteError){console.error("System account deletion failed",deleteError);return respond({ok:false,code:"delete_failed"},400);}
+  if(deleteError){
+   const {error:restoreError}=await admin.from("user_roles").insert({user_id:targetId,role_id:roleRow.id});
+   if(restoreError)console.error("Could not restore staff role after failed account deletion",restoreError);
+   console.error("System account deletion failed",deleteError);
+   return respond({ok:false,code:"delete_failed"},400);
+  }
   return respond({ok:true});
  }
  if(action==="role"||action==="active"){

@@ -148,10 +148,14 @@ export async function updateMemberDepartments(formData:FormData) {
  const {supabase,profile}=await requireUser(locale);
  if(profile.role!=="ADMIN")redirect("/"+locale+"/members/"+memberId+"?error=departmentPermission");
  const departmentIds=[...new Set(formData.getAll("department_ids").filter((v):v is string=>typeof v==="string"&&z.string().uuid().safeParse(v).success))];
+ const {data:memberTeams}=await supabase.from("member_teams").select("team_id").eq("member_id",memberId);
+ const teamIds=(memberTeams||[]).map(row=>row.team_id);
+ const {data:teamParents}=teamIds.length?await supabase.from("teams").select("department_id").in("id",teamIds):{data:[]};
+ const finalDepartmentIds=[...new Set([...departmentIds,...(teamParents||[]).map(row=>row.department_id)])];
  const {error:deleteError}=await supabase.from("member_departments").delete().eq("member_id",memberId);
  if(deleteError){console.error("Could not clear member department assignments.",deleteError);redirect("/"+locale+"/members/"+memberId+"?error=departments");}
- if(departmentIds.length){
-  const {error}=await supabase.from("member_departments").insert(departmentIds.map(department_id=>({member_id:memberId,department_id})));
+ if(finalDepartmentIds.length){
+  const {error}=await supabase.from("member_departments").insert(finalDepartmentIds.map(department_id=>({member_id:memberId,department_id})));
   if(error){console.error("Could not save member department assignments.",error);redirect("/"+locale+"/members/"+memberId+"?error=departments");}
  }
  revalidatePath("/"+locale+"/members");revalidatePath("/"+locale+"/members/"+memberId);

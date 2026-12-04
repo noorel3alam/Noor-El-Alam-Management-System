@@ -13,7 +13,9 @@ export default async function MembersPage({params,searchParams}:{params:Promise<
  const [firstPage,departmentResult,assignmentResult,teamResult,teamAssignmentResult]=await Promise.all([
   selectMembers().range(0,999),
   supabase.from("departments").select("id,name_en,name_ar").eq("is_active",true).is("archived_at",null).order("name_en"),
-  supabase.from("member_departments").select("member_id,department_id")
+  supabase.from("member_departments").select("member_id,department_id"),
+   supabase.from("teams").select("id,department_id,name_en,name_ar").eq("is_active",true).is("archived_at",null).order("name_en"),
+   supabase.from("member_teams").select("member_id,team_id")
  ]);
  const allRows=[...(firstPage.data||[])];let error=firstPage.error;
  if(!error&&allRows.length===1000){for(let start=1000;start<5000;start+=1000){const nextPage=await selectMembers().range(start,start+999);if(nextPage.error){error=nextPage.error;break;}allRows.push(...(nextPage.data||[]));if((nextPage.data||[]).length<1000)break;}}

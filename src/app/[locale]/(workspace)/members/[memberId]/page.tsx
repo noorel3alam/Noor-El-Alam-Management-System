@@ -19,6 +19,8 @@ export default async function MemberDetailPage({params,searchParams}:{params:Pro
   supabase.from("attendance_records").select("id,status,recorded_at,note,activities(title,starts_at,activity_type)").eq("member_id",memberId).order("recorded_at",{ascending:false}).limit(50)
  ]);
  if(error||!member)notFound();
+ const {data:photoData}=member.profile_photo_path?await supabase.storage.from("member-photos").createSignedUrl(member.profile_photo_path,3600):{data:null};
+ const photoUrl=photoData?.signedUrl||null;
  const name=[member.preferred_name||member.first_name,member.middle_name,member.last_name].filter(Boolean).join(" ");
  const assignedDepartmentIds=new Set((assignments||[]).map(a=>a.department_id));
  const attendanceRows=attendance||[];

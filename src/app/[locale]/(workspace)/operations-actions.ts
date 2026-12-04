@@ -28,6 +28,8 @@ export async function createTask(formData: FormData) {
   }
   if(parsed.data.department_id){const {data:department}=await supabase.from("departments").select("id").eq("id",parsed.data.department_id).eq("is_active",true).is("archived_at",null).maybeSingle();if(!department)redirect(`/${locale}/tasks?error=department`);}
   if(parsed.data.team_id){const {data:team}=await supabase.from("teams").select("id,department_id").eq("id",parsed.data.team_id).eq("is_active",true).is("archived_at",null).maybeSingle();if(!team||(parsed.data.department_id&&team.department_id!==parsed.data.department_id))redirect(`/${locale}/tasks?error=team`);}
+  if(memberIds.length&&parsed.data.team_id){const {data:assigned,error:scopeError}=await supabase.from("member_teams").select("member_id").eq("team_id",parsed.data.team_id).in("member_id",memberIds);if(scopeError||(assigned?.length??0)!==memberIds.length)redirect(`/${locale}/tasks?error=scope`);}
+  else if(memberIds.length&&parsed.data.department_id){const {data:assigned,error:scopeError}=await supabase.from("member_departments").select("member_id").eq("department_id",parsed.data.department_id).in("member_id",memberIds);if(scopeError||(assigned?.length??0)!==memberIds.length)redirect(`/${locale}/tasks?error=scope`);}
   const dueAt = clean(parsed.data.due_at) ? new Date(parsed.data.due_at!) : null;
   if (dueAt && Number.isNaN(dueAt.getTime())) redirect(`/${locale}/tasks?error=validation`);
   const { data: task, error } = await supabase.from("tasks").insert({
@@ -119,6 +121,8 @@ export async function createProduction(formData: FormData) {
     if (!department) redirect(`/${locale}/productions?error=department`);
   }
   if(parsed.data.team_id){const {data:team}=await supabase.from("teams").select("id,department_id").eq("id",parsed.data.team_id).eq("is_active",true).is("archived_at",null).maybeSingle();if(!team||(parsed.data.department_id&&team.department_id!==parsed.data.department_id))redirect(`/${locale}/productions?error=team`);}
+  if(memberIds.length&&parsed.data.team_id){const {data:assigned,error:scopeError}=await supabase.from("member_teams").select("member_id").eq("team_id",parsed.data.team_id).in("member_id",memberIds);if(scopeError||(assigned?.length??0)!==memberIds.length)redirect(`/${locale}/productions?error=scope`);}
+  else if(memberIds.length&&parsed.data.department_id){const {data:assigned,error:scopeError}=await supabase.from("member_departments").select("member_id").eq("department_id",parsed.data.department_id).in("member_id",memberIds);if(scopeError||(assigned?.length??0)!==memberIds.length)redirect(`/${locale}/productions?error=scope`);}
   if (parsed.data.starts_on && parsed.data.ends_on && parsed.data.ends_on < parsed.data.starts_on) redirect(`/${locale}/productions?error=dates`);
   const { data: production, error } = await supabase.from("productions").insert({
     title: parsed.data.title,

@@ -513,5 +513,5 @@ a{ text-underline-offset:3px }
 @media(max-width:640px){.member-photo-panel{align-items:flex-start;flex-direction:column;}.member-photo-preview{width:112px;height:112px;flex-basis:112px;}}
 
 /* Let each member name choose its own writing direction from its first strong character. */
-.member-name-auto{display:block!important;text-align:start!important;unicode-bidi:plaintext!important;}
+.member-name-auto{display:block!important;text-align:left!important;unicode-bidi:plaintext!important;}
 .member-name-auto[dir="auto"]{direction:inherit;}

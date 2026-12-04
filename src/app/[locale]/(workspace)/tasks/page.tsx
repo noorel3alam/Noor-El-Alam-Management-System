@@ -9,7 +9,7 @@ const statusLabel = (status: string, ar: boolean) => ({
   BLOCKED: ar ? "متوقفة" : "Blocked",
   COMPLETED: ar ? "مكتملة" : "Completed",
   CANCELLED: ar ? "ملغاة" : "Cancelled",
-}[status] || status);
+} as Record<string, string>)[status] || status);
 
 export default async function TasksPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ error?: string; created?: string; saved?: string; archived?: string; warning?: string }> }) {
   const { locale } = await params;

@@ -1,6 +1,4 @@
 -- Public member applications are stored as pending member records.
-alter type public.app_role add value if not exists 'MEMBER';
-alter type public.member_status add value if not exists 'PENDING';
 
 insert into public.roles(code,name_en,name_ar)
 values ('MEMBER','Member','عضو')
@@ -10,6 +8,9 @@ alter table public.members
   add column if not exists auth_user_id uuid unique references auth.users(id) on delete set null;
 alter table public.members alter column member_type set default 'TEMPORARY';
 alter table public.members alter column status set default 'PENDING';
+
+create policy roles_read_member on public.roles for select to authenticated
+using (private.current_app_role() = 'MEMBER');
 
 create policy members_read_self
 on public.members for select to authenticated
@@ -91,6 +92,8 @@ begin
       values(created_member_id,phone_value,true,'Mobile');
     end if;
   end if;
+  -- Do not retain personal application fields in Auth user_metadata/JWT claims.
+  update auth.users set raw_user_meta_data=jsonb_build_object('display_name',coalesce(display_name_value,'')) where id=new.id;
   return new;
 end;
 $function$;

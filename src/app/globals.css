@@ -90,3 +90,26 @@
 @media(prefers-reduced-motion:reduce){.loading-line,.loading-grid>div,.loading-table span{animation:none}}
 
 .button-danger{background:transparent;border-color:var(--danger);color:var(--danger)}.button-danger:hover{background:color-mix(in srgb,var(--danger) 8%,var(--surface))}
+
+
+/* Member spreadsheet tools and organization branding */
+.button-secondary{background:var(--surface);color:var(--text);border-color:var(--line)}
+.member-tool-actions{display:flex;align-items:center;gap:.7rem;flex-wrap:wrap;margin:1rem 0 1.35rem}
+.member-tool-actions .text-link{border:0;background:transparent;color:var(--gold);font:inherit;font-size:.82rem;font-weight:700;cursor:pointer;padding:.6rem}
+.import-form{display:grid;gap:1rem}
+.file-drop{display:grid;gap:.55rem;padding:1.3rem;border:1px dashed var(--gold);border-radius:.8rem;background:var(--surface-2);cursor:pointer}
+.file-drop input{max-width:100%;color:var(--muted)}
+.file-drop strong{font-size:.9rem}
+.file-drop span,.file-drop small{color:var(--muted);font-size:.76rem}
+.import-summary{margin:0;color:var(--success);font-size:.84rem}
+.import-errors{padding:.9rem 1rem;border:1px solid color-mix(in srgb,var(--danger) 30%,var(--line));border-radius:.65rem;color:var(--danger);font-size:.78rem}
+.import-errors ul{margin:.5rem 0 0;padding-inline-start:1.25rem}
+.brand-logo-image{object-fit:contain;padding:3px;background:#fff}
+.logo-preview{display:flex;align-items:center;gap:1rem;padding:1rem;margin:1rem 0;border:1px solid var(--line);border-radius:.8rem;background:var(--surface-2)}
+.logo-preview img{width:76px;height:76px;object-fit:contain;border-radius:.6rem;background:#fff;padding:5px}
+.logo-preview>div:last-child{display:grid;gap:.3rem}
+.logo-preview strong{font-size:.86rem}
+.logo-preview small{font-size:.72rem;color:var(--muted)}
+.brand-mark-preview{width:76px;height:76px;flex-basis:76px;font-size:2.5rem}
+.logo-form{max-width:520px}
+@media print{.sidebar,.app-topbar,.app-footer,.members-tools,.stats-grid,.record-form,.search-form,.page-heading .role-pill{display:none!important}.app-frame{display:block}.main-column{display:block}.content-area{width:100%;padding:0}.page-heading{margin:0 0 1rem}.data-panel{break-inside:avoid;box-shadow:none;border:0;padding:.5rem}.data-table{font-size:9pt}.data-table th,.data-table td{padding:.45rem;border-bottom:1px solid #ddd}body{background:#fff!important;color:#111!important}.data-table a{color:#111!important}}

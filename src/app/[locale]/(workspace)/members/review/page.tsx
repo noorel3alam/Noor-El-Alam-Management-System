@@ -9,7 +9,7 @@ type Application={id:string;first_name:string;middle_name:string|null;last_name:
 export default async function MemberReviewPage({params,searchParams}:{params:Promise<{locale:string}>;searchParams:Promise<{reviewed?:string;error?:string}>}) {
   const {locale}=await params;if(!isLocale(locale))notFound();
   const ar=locale==="ar";const query=await searchParams;
-  const {supabase,profile}=await requireUser(locale);
+  const {supabase}=await requireUser(locale);
   const {data,error}=await supabase.from("members").select("id,first_name,middle_name,last_name,preferred_name,date_of_birth,national_id,created_at,member_phones(phone_number,is_primary)").eq("status","PENDING").is("archived_at",null).order("created_at",{ascending:true});
   const applications=(data||[]) as Application[];
   return <>

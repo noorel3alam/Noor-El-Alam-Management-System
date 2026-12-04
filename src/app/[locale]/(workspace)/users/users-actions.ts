@@ -33,6 +33,7 @@ export async function updateSystemAccount(formData:FormData){
 }
 export async function deleteSystemAccount(formData:FormData){
  const locale=localeSchema.parse(formData.get("locale")),user_id=z.string().uuid().parse(formData.get("user_id"));
+ if(formData.get("confirm_delete")!=="yes")redirect("/"+locale+"/users?error=confirmation");
  const {profile}=await requireUser(locale);
  if(profile.role!=="ADMIN")redirect("/"+locale+"/users?error=permission");
  await invoke(locale,{action:"delete",user_id});

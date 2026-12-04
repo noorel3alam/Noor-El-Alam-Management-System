@@ -34,7 +34,7 @@ export function AppShell({locale,name,role,logoUrl,children}:Props){
  const groups:{label:string;items:{label:string;path?:string;icon:IconName}[]}[]=[
   {label:t.workspace,items:[{label:t.overview,path:"/dashboard",icon:"overview"}]},
   {label:t.people,items:[{label:t.members,path:"/members",icon:"members"},{label:t.attendance,path:"/attendance",icon:"attendance"}]},
-  {label:t.operations,items:[{label:t.activities,path:"/attendance",icon:"activities"},{label:t.productions,path:"/productions",icon:"productions"},{label:t.tasks,path:"/tasks",icon:"tasks"}]},
+  {label:t.operations,items:[{label:t.activities,path:"/activities",icon:"activities"},{label:t.productions,path:"/productions",icon:"productions"},{label:t.tasks,path:"/tasks",icon:"tasks"}]},
   {label:t.insights,items:[{label:t.evaluations,icon:"insights"},{label:t.reports,path:"/insights",icon:"insights"}]},
   {label:t.administration,items:[{label:t.users,icon:"admin"}]}
  ];

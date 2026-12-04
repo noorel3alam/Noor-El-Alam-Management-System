@@ -44,7 +44,7 @@ export default async function MemberDetailPage({params,searchParams}:{params:Pro
    <section className="data-panel"><h2>{ar?"تعديل البيانات الأساسية":"Edit personal details"}</h2><form action={updateMember} className="record-form">
     <input type="hidden" name="locale" value={locale}/><input type="hidden" name="member_id" value={memberId}/><input type="hidden" name="status" value={member.status}/>
     <div className="form-grid">
-     <label className="form-field form-field-wide"><span>{ar?"الاسم بالكامل":"Full name"}</span><input className="input" name="full_name" defaultValue={name} required maxLength={250}/></label>
+     <label className="form-field form-field-wide"><span>{ar?"الاسم بالكامل":"Full name"}</span><input className="input" name="full_name" defaultValue={[member.first_name,member.middle_name,member.last_name].filter(Boolean).join(" ")} required maxLength={100}/></label>
      <label className="form-field"><span>{ar?"الاسم المفضل":"Preferred name"}</span><input className="input" name="preferred_name" defaultValue={member.preferred_name||""} maxLength={100}/></label>
      <label className="form-field"><span>{ar?"رقم العضوية":"Member number"}</span><input className="input" value={member.member_number||"—"} readOnly aria-readonly="true"/><small className="muted">{ar?"رقم تلقائي لا يمكن تعديله.":"Automatically generated and locked."}</small></label>
      <label className="form-field"><span>{ar?"رقم الهاتف الأساسي":"Primary phone"}</span><input className="input" name="phone_number" type="tel" defaultValue={(phones||[]).find(p=>p.is_primary)?.phone_number||""} maxLength={40}/></label>

@@ -15,7 +15,7 @@ export async function createTask(formData: FormData) {
     title: z.string().trim().min(2).max(180),
     description: z.string().trim().max(4000).optional(),
     priority: z.enum(["LOW", "NORMAL", "HIGH", "URGENT"]),
-    due_at: z.string().optional(),
+    due_at: z.string().optional().or(z.literal("")),
   }).safeParse(Object.fromEntries(formData.entries()));
   if (!parsed.success) redirect(`/${locale}/tasks?error=validation`);
   const { supabase, user } = await requireUser(locale);
@@ -24,7 +24,7 @@ export async function createTask(formData: FormData) {
     const { data: valid, error } = await supabase.from("members").select("id").in("id", memberIds).eq("status", "ACTIVE").is("archived_at", null);
     if (error || (valid?.length ?? 0) !== memberIds.length) redirect(`/${locale}/tasks?error=members`);
   }
-  const dueAt = parsed.data.due_at ? new Date(parsed.data.due_at) : null;
+  const dueAt = clean(parsed.data.due_at) ? new Date(parsed.data.due_at!) : null;
   if (dueAt && Number.isNaN(dueAt.getTime())) redirect(`/${locale}/tasks?error=validation`);
   const { data: task, error } = await supabase.from("tasks").insert({
     title: parsed.data.title,

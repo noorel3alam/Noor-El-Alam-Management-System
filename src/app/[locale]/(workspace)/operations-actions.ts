@@ -35,6 +35,8 @@ export async function createTask(formData: FormData) {
     description: clean(parsed.data.description),
     priority: parsed.data.priority,
     due_at: dueAt?.toISOString() || null,
+    department_id: clean(parsed.data.department_id),
+    team_id: clean(parsed.data.team_id),
     created_by: user.id,
   }).select("id").single();
   if (error || !task) {
@@ -103,6 +105,7 @@ export async function createProduction(formData: FormData) {
     role_name: z.string().trim().min(1).max(120),
     character_name: z.string().trim().max(120).optional(),
     department_id: z.string().uuid().optional().or(z.literal("")),
+    team_id: z.string().uuid().optional().or(z.literal("")),
   }).safeParse(Object.fromEntries(formData.entries()));
   if (!parsed.success) redirect(`/${locale}/productions?error=validation`);
   const { supabase, user } = await requireUser(locale);
@@ -135,6 +138,7 @@ export async function createProduction(formData: FormData) {
       member_id,
       role_name: parsed.data.role_name,
       department_id: clean(parsed.data.department_id),
+      team_id: clean(parsed.data.team_id),
       character_name: clean(parsed.data.character_name),
       starts_on: clean(parsed.data.starts_on),
       ends_on: clean(parsed.data.ends_on),

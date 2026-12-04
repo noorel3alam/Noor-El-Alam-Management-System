@@ -9,23 +9,19 @@ alter table public.members
 alter table public.members alter column member_type set default 'TEMPORARY';
 alter table public.members alter column status set default 'PENDING';
 
-drop policy if exists roles_read_member on public.roles;
-create policy roles_read_member on public.roles for select to authenticated
-using (private.current_app_role() = 'MEMBER');
-
-drop policy if exists members_read_self on public.members;
-create policy members_read_self
-on public.members for select to authenticated
-using (auth_user_id = (select auth.uid()));
-
-drop policy if exists member_phones_read_self on public.member_phones;
-create policy member_phones_read_self
-on public.member_phones for select to authenticated
+alter policy roles_read on public.roles
+using (private.current_app_role() = any(array['ADMIN'::public.app_role,'MODERATOR'::public.app_role,'MEMBER'::public.app_role]));
+alter policy members_read on public.members
 using (
-  exists (
+  private.current_app_role() = any(array['ADMIN'::public.app_role,'MODERATOR'::public.app_role])
+  or auth_user_id = (select auth.uid())
+);
+alter policy member_phones_read on public.member_phones
+using (
+  private.current_app_role() = any(array['ADMIN'::public.app_role,'MODERATOR'::public.app_role])
+  or exists (
     select 1 from public.members m
-    where m.id = member_phones.member_id
-      and m.auth_user_id = (select auth.uid())
+    where m.id=member_phones.member_id and m.auth_user_id=(select auth.uid())
   )
 );
 

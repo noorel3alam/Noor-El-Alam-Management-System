@@ -31,7 +31,7 @@ export default function LoginPage() {
     <label className="form-field"><span>{t.password}</span><input className="input" type="password" autoComplete="current-password" required value={password} onChange={event=>setPassword(event.target.value)}/></label>
     <div className="auth-form-top"><Link href={"/"+locale+"/forgot-password"}>{locale==="ar"?"نسيت كلمة المرور؟":"Forgot password?"}</Link></div>
     <button className="button auth-submit" type="submit" disabled={busy}>{busy?t.signingIn:t.signIn}<span aria-hidden="true">↗</span></button>
-    <p className="auth-footnote">{locale==="ar"?"الوصول متاح لحسابات النظام التي ينشئها المسؤول فقط.":"Access is limited to system accounts provisioned by an administrator."}</p>
+    <p className="auth-footnote">{locale==="ar"?"عضو جديد؟ ":"New member? "}<Link href={"/"+locale+"/register"}>{locale==="ar"?"قدّم طلب عضوية":"Apply for membership"}</Link></p>
    </form><p className="auth-copyright">© {new Date().getFullYear()} NOOR EL ALAM</p>
   </section>
  </main>;

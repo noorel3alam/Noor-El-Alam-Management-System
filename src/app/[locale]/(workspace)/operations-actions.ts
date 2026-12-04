@@ -171,3 +171,18 @@ export async function archiveProduction(formData: FormData) {
   revalidatePath(`/${locale}/productions`);
   redirect(`/${locale}/productions?archived=1`);
 }
+
+
+export async function archiveActivity(formData: FormData) {
+  const locale = localeSchema.parse(formData.get("locale"));
+  const activityId = z.string().uuid().parse(formData.get("activity_id"));
+  const { supabase } = await requireUser(locale);
+  const { error } = await supabase.from("activities").update({ archived_at: new Date().toISOString(), updated_at: new Date().toISOString() }).eq("id", activityId).is("archived_at", null);
+  if (error) {
+    console.error("Activity archive failed.", error);
+    redirect(`/${locale}/activities?error=archive`);
+  }
+  revalidatePath(`/${locale}/activities`);
+  revalidatePath(`/${locale}/attendance`);
+  redirect(`/${locale}/activities?archived=1`);
+}

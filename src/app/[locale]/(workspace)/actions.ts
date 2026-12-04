@@ -21,7 +21,7 @@ export async function updatePreferences(formData:FormData) {
 }
 const memberSchema=z.object({
  member_number:z.string().trim().max(40).optional(),
- full_name:z.string().trim().min(1).max(250),
+ full_name:z.string().trim().min(1).max(100),
  preferred_name:z.string().trim().max(100).optional(),
  date_of_birth:z.string().optional(),
  national_id:z.string().trim().max(40).optional(),
@@ -37,7 +37,7 @@ export async function createMember(formData:FormData) {
  const parsed=memberSchema.safeParse(Object.fromEntries(formData.entries()));
  if(!parsed.success)redirect("/"+locale+"/members?error=validation");
  const input=parsed.data,{supabase,user}=await requireUser(locale);
- const nameParts=input.full_name.trim().split(/\\s+/).filter(Boolean);
+ const nameParts=input.full_name.trim().split(/\s+/).filter(Boolean);
  const firstName=nameParts.shift()||"",lastName=nameParts.join(" ");
  if(clean(input.national_id)){
   const {data:duplicate,error:duplicateError}=await supabase.from("members").select("id").eq("national_id",clean(input.national_id)!).is("archived_at",null).limit(1).maybeSingle();
@@ -68,7 +68,7 @@ export async function updateMember(formData:FormData) {
  const parsed=memberSchema.safeParse(Object.fromEntries(formData.entries()));
  if(!parsed.success)redirect("/"+locale+"/members/"+memberId+"?error=validation");
  const input=parsed.data,{supabase}=await requireUser(locale);
- const nameParts=input.full_name.trim().split(/\\s+/).filter(Boolean);
+ const nameParts=input.full_name.trim().split(/\s+/).filter(Boolean);
  const firstName=nameParts.shift()||"",lastName=nameParts.join(" ");
  if(clean(input.national_id)){
   const {data:duplicate,error:duplicateError}=await supabase.from("members").select("id").eq("national_id",clean(input.national_id)!).neq("id",memberId).is("archived_at",null).limit(1).maybeSingle();

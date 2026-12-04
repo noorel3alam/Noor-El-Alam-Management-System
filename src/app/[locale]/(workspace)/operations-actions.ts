@@ -18,7 +18,6 @@ export async function createTask(formData: FormData) {
     due_at: z.string().optional().or(z.literal("")),
     department_id: z.string().uuid().optional().or(z.literal("")),
     team_id: z.string().uuid().optional().or(z.literal("")),
-    team_id: z.string().uuid().optional().or(z.literal("")),
   }).safeParse(Object.fromEntries(formData.entries()));
   if (!parsed.success) redirect(`/${locale}/tasks?error=validation`);
   const { supabase, user } = await requireUser(locale);

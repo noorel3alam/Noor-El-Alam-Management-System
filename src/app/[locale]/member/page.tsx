@@ -2,6 +2,7 @@ import Link from "next/link";
 import {redirect,notFound} from "next/navigation";
 import {createClient} from "@/lib/supabase/server";
 import {isLocale} from "@/lib/i18n";
+import {MemberPhotoUploader} from "./member-photo-uploader";
 
 export default async function MemberPortalPage({params}:{params:Promise<{locale:string}>}) {
   const {locale}=await params;if(!isLocale(locale))notFound();
@@ -11,11 +12,12 @@ export default async function MemberPortalPage({params}:{params:Promise<{locale:
   if(!user)redirect("/"+locale+"/login");
   const {data:systemUser}=await supabase.from("system_users").select("is_active").eq("id",user.id).maybeSingle();
   if(!systemUser?.is_active){await supabase.auth.signOut();redirect("/"+locale+"/login?error=inactive");}
-  const {data:member,error}=await supabase.from("members").select("id,first_name,middle_name,last_name,preferred_name,status,member_type,created_at,member_phones(phone_number,is_primary)").eq("auth_user_id",user.id).maybeSingle();
+  const {data:member,error}=await supabase.from("members").select("id,first_name,middle_name,last_name,preferred_name,status,member_type,created_at,profile_photo_path,member_phones(phone_number,is_primary)").eq("auth_user_id",user.id).maybeSingle();
   if(error||!member) {
     return <main className="container"><section className="profile-panel"><p className="eyebrow">{ar?"بوابة العضو":"MEMBER PORTAL"}</p><h1>{ar?"لم يتم العثور على طلب عضوية":"No membership application found"}</h1><p>{ar?"تواصل مع فريق الإدارة للمساعدة.":"Contact the team if you believe this is an error."}<br/><Link href={"/"+locale+"/login"}>{ar?"العودة لتسجيل الدخول":"Back to sign in"}</Link></p></section></main>;
   }
   const name=[member.preferred_name||member.first_name,member.middle_name,member.last_name].filter(Boolean).join(" ");
+  const {data:photoData}=member.profile_photo_path?await supabase.storage.from("member-photos").createSignedUrl(member.profile_photo_path,3600):{data:null};
   const pending=member.status==="PENDING";
   const approved=member.status==="ACTIVE";
   const state=pending?(ar?"قيد المراجعة":"Pending review"):approved?(ar?"تم اعتماد العضوية":"Membership approved"):(ar?"يرجى التواصل مع الإدارة":"Contact the administration");
@@ -25,6 +27,7 @@ export default async function MemberPortalPage({params}:{params:Promise<{locale:
       <span className={"status-chip status-"+member.status.toLowerCase()}>{state}</span>
       <h2>{pending?(ar?"تم استلام طلبك بنجاح":"Your application has been received"):approved?(ar?"أصبحت عضواً معتمداً":"Your membership is active"):(ar?"طلبك يحتاج إلى مراجعة":"Your application needs attention")}</h2>
       <p>{pending?(ar?"سيقوم فريق الإدارة بمراجعة بياناتك. ستظهر حالة العضوية هنا بعد اتخاذ القرار.":"An administrator will review your details. This page will update when a decision is made."):(ar?"للاستفسارات، تواصل مع إدارة نور العالم.":"For questions, contact Noor El Alam administration.")}</p>
+      <MemberPhotoUploader locale={locale} currentPhotoUrl={photoData?.signedUrl||null}/>
       <div className="profile-meta">
         <div className="meta-item"><small>{ar?"الاسم":"Name"}</small><strong>{name}</strong></div>
         <div className="meta-item"><small>{ar?"البريد الإلكتروني":"Email"}</small><strong>{user.email||"—"}</strong></div>

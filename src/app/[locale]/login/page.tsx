@@ -1,12 +1,14 @@
 "use client";
-import {useState,type FormEvent} from "react";
+import {useEffect,useState,type FormEvent} from "react";
 import Link from "next/link";
-import {useParams,useRouter} from "next/navigation";
+import {useParams,useRouter,useSearchParams} from "next/navigation";
 import {createClient} from "@/lib/supabase/client";
 import {isLocale,messages} from "@/lib/i18n";
 export default function LoginPage() {
- const params=useParams<{locale:string}>();const router=useRouter();const locale=isLocale(params.locale)?params.locale:"en";const t=messages[locale];
+ const params=useParams<{locale:string}>();const router=useRouter();const searchParams=useSearchParams();const locale=isLocale(params.locale)?params.locale:"en";const t=messages[locale];
+ const redirectError=searchParams.get("error");
  const [email,setEmail]=useState("");const [password,setPassword]=useState("");const [error,setError]=useState("");const [busy,setBusy]=useState(false);
+ useEffect(()=>{if(!redirectError)return;const messagesByCode:Record<string,string>={profile:t.profileError,configuration:t.configurationError,inactive:t.inactiveError};setError(messagesByCode[redirectError]??"");},[redirectError,t]);
  async function submit(event:FormEvent<HTMLFormElement>) {
   event.preventDefault();setBusy(true);setError("");
   try {

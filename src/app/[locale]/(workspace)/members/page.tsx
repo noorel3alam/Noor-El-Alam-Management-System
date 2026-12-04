@@ -61,7 +61,7 @@ export default async function MembersPage({params,searchParams}:{params:Promise<
   <article className="stat-card"><small>{ar?"انضموا هذا الشهر":"Joined this month"}</small><strong>{newThisMonth}</strong><span className="muted">{ar?"حسب تاريخ الانضمام":"Based on join date"}</span></article>
  </div>
  {query.imported!==undefined&&<p className="success-banner" role="status">{ar?"تم استيراد":"Imported"} {query.imported} {ar?"عضو":"members"}. {query.skipped&&Number(query.skipped)>0?(ar?"تم تخطي":"Skipped")+" "+query.skipped+" "+(ar?"صفاً مكرراً":"duplicate rows"):""}</p>}
- {query.created==="1"&&<p className="success-banner">{ar?"تم إنشاء العضو بنجاح.":"Member created successfully."}{query.warning==="phone"?(ar?" تعذر حفظ رقم الهاتف.":" Phone number could not be saved."):null}</p>}
+ {query.created==="1"&&<p className="success-banner">{ar?"تم إنشاء العضو بنجاح.":"Member created successfully."}{query.warning==="phone"?(ar?" تعذر حفظ رقم الهاتف.":" Phone number could not be saved."):query.warning==="photo"?(ar?" تعذر حفظ الصورة، يمكنك رفعها لاحقاً من ملف العضو.":" Photo upload failed; you can upload it later from the member profile."):null}</p>}
  {query.archived==="1"&&<p className="success-banner">{ar?"تمت أرشفة العضو.":"Member archived."}</p>}
  {query.importError&&<p className="form-alert" role="alert">{ar?"تعذر استيراد الملف. تحقق من الأعمدة والبيانات وحاول مرة أخرى.":"Excel import failed. Check the template columns and data, then try again."}</p>}
  {query.error&&<p className="form-alert" role="alert">{query.error==="duplicate"?(ar?"الرقم القومي مسجل بالفعل لعضو آخر.":"This national ID is already assigned to another member."):ar?"تعذر حفظ بيانات العضو. تحقق من الحقول وحاول مجدداً.":"Could not save the member. Check the fields and try again."}</p>}

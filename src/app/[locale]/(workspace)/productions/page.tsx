@@ -18,6 +18,7 @@ export default async function ProductionsPage({ params, searchParams }: { params
     supabase.from("productions").select("id,title,description,status,starts_on,ends_on,production_members(id,role_name,character_name,members(first_name,last_name),departments(name_en,name_ar),teams(name_en,name_ar))").is("archived_at", null).order("starts_on", { ascending: false, nullsFirst: false }).limit(200),
     supabase.from("members").select("id,first_name,last_name,member_number").eq("status", "ACTIVE").is("archived_at", null).order("first_name").limit(500),
     supabase.from("departments").select("id,name_en,name_ar").eq("is_active", true).is("archived_at", null).order("name_en"),
+    supabase.from("teams").select("id,department_id,name_en,name_ar").eq("is_active",true).is("archived_at",null).order("name_en"),
   ]);
   const activeMembers = (members || []) as Member[];
   const rows = productions || [];

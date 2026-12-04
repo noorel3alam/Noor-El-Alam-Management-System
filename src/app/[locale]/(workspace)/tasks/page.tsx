@@ -23,6 +23,8 @@ export default async function TasksPage({ params, searchParams }: { params: Prom
   const [{ data: tasks, error }, { data: members }, {data:departments}, {data:teams}] = await Promise.all([
     supabase.from("tasks").select("id,title,description,status,priority,due_at,created_at,department_id,team_id,departments(name_en,name_ar),teams(name_en,name_ar),task_assignees(member_id,members(first_name,last_name)),task_updates(id,update_text,status,created_at)").is("archived_at", null).order("due_at", { ascending: true, nullsFirst: false }).limit(200),
     supabase.from("members").select("id,first_name,last_name,member_number").eq("status", "ACTIVE").is("archived_at", null).order("first_name").limit(500),
+    supabase.from("departments").select("id,name_en,name_ar").eq("is_active",true).is("archived_at",null).order("name_en"),
+    supabase.from("teams").select("id,department_id,name_en,name_ar").eq("is_active",true).is("archived_at",null).order("name_en"),
   ]);
   const activeMembers = (members || []) as Member[];
   const rows = tasks || [];

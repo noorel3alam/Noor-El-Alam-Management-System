@@ -1,6 +1,6 @@
 import {isLocale} from "@/lib/i18n";
 import {requireUser} from "@/lib/auth";
-import {createDepartment,createTeam,setDepartmentActive,setTeamActive} from "./teams-actions";
+import {createDepartment,createTeam,setDepartmentActive,setTeamActive} from "../teams-actions";
 
 export default async function TeamsPage({params,searchParams}:{params:Promise<{locale:string}>;searchParams:Promise<{error?:string;saved?:string}>}){
  const {locale}=await params;if(!isLocale(locale))return null;const ar=locale==="ar",query=await searchParams;

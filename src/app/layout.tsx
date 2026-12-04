@@ -5,5 +5,5 @@ export const metadata:Metadata={title:{default:"Noor El Alam — Management Syst
 export default async function RootLayout({children}:{children:React.ReactNode}) {
   const requestHeaders=await headers();
   const locale=requestHeaders.get("x-locale")==="ar"?"ar":"en";
-  return <html lang={locale} dir={locale==="ar"?"rtl":"ltr"} suppressHydrationWarning><body>{children}</body></html>;
+  return <html lang={locale} dir={locale==="ar"?"rtl":"ltr"} data-theme="light" suppressHydrationWarning><body>{children}</body></html>;
 }

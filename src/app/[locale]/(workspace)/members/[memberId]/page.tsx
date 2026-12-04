@@ -17,6 +17,8 @@ export default async function MemberDetailPage({params,searchParams}:{params:Pro
   supabase.from("member_status_history").select("id,old_status,new_status,reason,changed_at").eq("member_id",memberId).order("changed_at",{ascending:false}).limit(20),
   supabase.from("member_departments").select("department_id").eq("member_id",memberId),
   supabase.from("departments").select("id,name_en,name_ar").eq("is_active",true).is("archived_at",null).order("name_en"),
+  supabase.from("member_teams").select("team_id").eq("member_id",memberId),
+  supabase.from("teams").select("id,department_id,name_en,name_ar").eq("is_active",true).is("archived_at",null).order("name_en"),
   supabase.from("attendance_records").select("id,status,recorded_at,note,activities(title,starts_at,activity_type)").eq("member_id",memberId).order("recorded_at",{ascending:false}).limit(50)
  ]);
  if(error||!member)notFound();

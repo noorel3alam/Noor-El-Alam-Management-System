@@ -30,6 +30,11 @@ Deno.serve(async(req)=>{
   const {error}=await admin.from("system_user_audit_logs").insert({actor_user_id:actorId,target_user_id:targetId,action:verb,details});
   if(error)console.error("Account audit event could not be saved",error);
  };
+ if(action==="list"){
+  const {data:users,error}=await admin.from("system_users").select("id,email,display_name,is_active,created_at,user_roles!user_roles_user_id_fkey(role:roles(code))").order("created_at",{ascending:false});
+  if(error)return respond({ok:false,code:"list_failed"},500);
+  return respond({ok:true,users:users||[]});
+ }
  if(action==="invite"){
   const email=typeof input.email==="string"?input.email.trim().toLowerCase():"";
   const displayName=typeof input.display_name==="string"?input.display_name.trim():"";

@@ -3,7 +3,7 @@ import { requireUser } from "@/lib/auth";
 import { createProduction, updateProductionStatus, archiveProduction } from "../operations-actions";
 
 type Member = { id: string; first_name: string; last_name: string; member_number: string | null };
-const statusLabel = (status: string, ar: boolean) => ({ PLANNED: ar ? "مخطط" : "Planned", ACTIVE: ar ? "جارٍ" : "Active", COMPLETED: ar ? "مكتمل" : "Completed", CANCELLED: ar ? "ملغى" : "Cancelled" }[status] || status);
+const statusLabel = (status: string, ar: boolean) => ({ PLANNED: ar ? "مخطط" : "Planned", ACTIVE: ar ? "جارٍ" : "Active", COMPLETED: ar ? "مكتمل" : "Completed", CANCELLED: ar ? "ملغى" : "Cancelled" } as Record<string, string>)[status] || status);
 
 export default async function ProductionsPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ error?: string; created?: string; saved?: string; archived?: string; warning?: string }> }) {
   const { locale } = await params;

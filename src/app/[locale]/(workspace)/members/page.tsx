@@ -51,7 +51,7 @@ export default async function MembersPage({params,searchParams}:{params:Promise<
  {query.created==="1"&&<p className="success-banner">{ar?"تم إنشاء العضو بنجاح.":"Member created successfully."}{query.warning==="phone"?(ar?" تعذر حفظ رقم الهاتف.":" Phone number could not be saved."):null}</p>}
  {query.archived==="1"&&<p className="success-banner">{ar?"تمت أرشفة العضو.":"Member archived."}</p>}
  {query.importError&&<p className="form-alert" role="alert">{ar?"تعذر استيراد الملف. تحقق من الأعمدة والبيانات وحاول مرة أخرى.":"Excel import failed. Check the template columns and data, then try again."}</p>}
- {query.error&&<p className="form-alert" role="alert">{ar?"تعذر حفظ بيانات العضو. تحقق من الحقول وحاول مجدداً.":"Could not save the member. Check the fields and try again."}</p>}
+ {query.error&&<p className="form-alert" role="alert">{query.error==="duplicate"?(ar?"الرقم القومي مسجل بالفعل لعضو آخر.":"This national ID is already assigned to another member."):ar?"تعذر حفظ بيانات العضو. تحقق من الحقول وحاول مجدداً.":"Could not save the member. Check the fields and try again."}</p>}
  <MembersTools locale={locale} members={filtered.map(m=>({...m,phone_number:m.member_phones?.find(p=>p.is_primary)?.phone_number||m.member_phones?.[0]?.phone_number||null}))}/>
  <section className="data-panel">
   <div className="section-heading"><div><p className="eyebrow">{ar?"دليل الفريق":"MEMBER DIRECTORY"}</p><h2>{ar?"قائمة الأعضاء":"Member directory"}</h2><p className="page-subtitle">{ar?"ابحث وفلتر النتائج ثم افتح ملف العضو لإدارة التفاصيل.":"Search, filter and open a member record to manage their details."}</p></div></div>

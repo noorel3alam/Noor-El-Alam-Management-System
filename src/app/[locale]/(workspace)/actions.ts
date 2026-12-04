@@ -100,7 +100,7 @@ const importRowSchema=z.object({
  first_name:z.string().trim().min(1).max(100),middle_name:z.string().trim().max(100).optional(),last_name:z.string().trim().min(1).max(100),
  preferred_name:z.string().trim().max(100).optional(),national_id:z.string().trim().max(40).optional(),phone_number:z.string().trim().max(40).optional(),
  member_type:z.enum(["PERMANENT","TEMPORARY"]).default("PERMANENT"),status:z.enum(["ACTIVE","INACTIVE","SUSPENDED","FORMER_MEMBER"]).default("ACTIVE"),
- joined_on:z.string().optional(),date_of_birth:z.string().optional(),notes:z.string().trim().max(4000).optional()
+ joined_on:z.string().date().optional(),date_of_birth:z.string().date().optional(),notes:z.string().trim().max(4000).optional()
 });
 export async function importMembers(formData:FormData) {
  const locale=localeSchema.parse(formData.get("locale")),raw=formData.get("rows");
@@ -152,7 +152,7 @@ export async function saveOrganizationLogo(formData:FormData) {
  const logoUrl=data.publicUrl+"?v="+Date.now();
  const {error}=await supabase.from("organization_settings").upsert({id:true,logo_url:logoUrl,updated_at:new Date().toISOString(),updated_by:user.id},{onConflict:"id"});
  if(error){console.error("Organization logo setting could not be saved.",error);redirect("/"+locale+"/settings?error=save");}
- revalidatePath("/"+locale+"/settings");revalidatePath("/"+locale+"/members");revalidatePath("/site-icon","layout");
+ revalidatePath("/"+locale+"/settings");revalidatePath("/"+locale+"/members");revalidatePath("/site-icon");
  redirect("/"+locale+"/settings?saved=1");
 }
 

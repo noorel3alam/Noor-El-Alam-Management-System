@@ -2,16 +2,16 @@ import {notFound} from "next/navigation";
 import Link from "next/link";
 import {isLocale} from "@/lib/i18n";
 import {requireUser} from "@/lib/auth";
-import {updateMemberStatus,updateMember,archiveMember,updateMemberDepartments} from "../../actions";
+import {updateMemberStatus,updateMember,archiveMember,updateMemberDepartments,uploadMemberPhoto} from "../../actions";
 
-export default async function MemberDetailPage({params,searchParams}:{params:Promise<{locale:string;memberId:string}>;searchParams:Promise<{saved?:string;error?:string;departmentsSaved?:string}>}) {
+export default async function MemberDetailPage({params,searchParams}:{params:Promise<{locale:string;memberId:string}>;searchParams:Promise<{saved?:string;error?:string;departmentsSaved?:string;photoSaved?:string}>}) {
  const {locale,memberId}=await params;
  if(!isLocale(locale))notFound();
  const ar=locale==="ar";
  const query=await searchParams;
  const {supabase,profile}=await requireUser(locale);
  const [{data:member,error},{data:phones},{data:history},{data:assignments},{data:departmentOptions},{data:attendance}] = await Promise.all([
-  supabase.from("members").select("id,member_number,first_name,middle_name,last_name,preferred_name,date_of_birth,national_id,member_type,status,joined_on,left_on,notes,created_at").eq("id",memberId).is("archived_at",null).maybeSingle(),
+  supabase.from("members").select("id,member_number,first_name,middle_name,last_name,preferred_name,date_of_birth,national_id,member_type,status,joined_on,left_on,notes,created_at,profile_photo_path").eq("id",memberId).is("archived_at",null).maybeSingle(),
   supabase.from("member_phones").select("id,phone_number,label,is_primary").eq("member_id",memberId).order("is_primary",{ascending:false}),
   supabase.from("member_status_history").select("id,old_status,new_status,reason,changed_at").eq("member_id",memberId).order("changed_at",{ascending:false}).limit(20),
   supabase.from("member_departments").select("department_id").eq("member_id",memberId),
@@ -32,15 +32,15 @@ export default async function MemberDetailPage({params,searchParams}:{params:Pro
   <div className="breadcrumb"><Link href={"/"+locale+"/members"}>{ar?"الأعضاء":"Members"}</Link> / {name}</div>
   <section className="page-heading"><div><p className="eyebrow">{ar?"ملف العضو":"MEMBER PROFILE"}</p><h1>{name}</h1><p className="page-subtitle">{member.member_number||"—"} · {member.member_type==="PERMANENT"?(ar?"عضوية دائمة":"Permanent member"):(ar?"عضوية مؤقتة":"Temporary member")}</p></div><span className={"status-chip status-"+member.status.toLowerCase()}>{statusText(member.status)}</span></section>
   {query.saved==="1"&&<p className="success-banner">{ar?"تم حفظ التعديلات بنجاح.":"Changes saved successfully."}</p>}
-  {query.departmentsSaved==="1"&&<p className="success-banner">{ar?"تم تحديث الأقسام.":"Department assignments updated."}</p>}
-  {query.error&&<p className="form-alert" role="alert">{query.error==="duplicate"?(ar?"الرقم القومي مسجل بالفعل لعضو آخر.":"This national ID is already assigned to another member."):ar?"تعذر حفظ التغييرات. تحقق من الصلاحيات والبيانات.":"Could not save the changes. Check permissions and input data."}</p>}
+  {query.departmentsSaved==="1"&&<p className="success-banner">{ar?"تم تحديث الأقسام.":"Department assignments updated."}</p>}\n  {query.photoSaved==="1"&&<p className="success-banner">{ar?"تم حفظ صورة العضو.":"Member photo saved."}</p>}
+  {query.error?.startsWith("photo")&&<p className="form-alert" role="alert">{query.error==="photoFile"?(ar?"اختر صورة JPG أو PNG أو WEBP بحجم أقصى 5 ميجابايت.":"Choose a JPG, PNG or WEBP image up to 5 MB.") :query.error==="photoPermission"?(ar?"ليس لديك صلاحية لتغيير الصورة.":"You do not have permission to change this photo."):(ar?"تعذر رفع الصورة أو حفظها. حاول مرة أخرى.":"Could not upload or save the photo. Please try again.")}</p>}\n  {query.error&&!query.error.startsWith("photo")&&<p className="form-alert" role="alert">{query.error==="duplicate"?(ar?"الرقم القومي مسجل بالفعل لعضو آخر.":"This national ID is already assigned to another member."):ar?"تعذر حفظ التغييرات. تحقق من الصلاحيات والبيانات.":"Could not save the changes. Check permissions and input data."}</p>}
   <div className="stats-grid members-stats">
    <article className="stat-card"><small>{ar?"نسبة الحضور":"Attendance rate"}</small><strong>{attendanceRate}%</strong><span className="muted">{ar?"آخر 50 سجل":"Latest 50 records"}</span></article>
    <article className="stat-card"><small>{ar?"حاضر":"Present"}</small><strong>{presentCount}</strong></article>
    <article className="stat-card"><small>{ar?"متأخر":"Late"}</small><strong>{lateCount}</strong></article>
    <article className="stat-card"><small>{ar?"غياب":"Absent"}</small><strong>{absentCount}</strong></article>
   </div>
-  <div className="detail-grid">
+  <section className="data-panel member-photo-panel"><div className="member-photo-preview">{photoUrl?<img src={photoUrl} alt={ar?"صورة العضو":"Member photo"}/>:<span>{ar?"لا توجد صورة":"No photo"}</span>}</div><div><h2>{ar?"صورة العضو":"Member photo"}</h2><p className="page-subtitle">{ar?"ارفع صورة شخصية واضحة للعضو. الصور محفوظة في تخزين خاص ولا تظهر إلا للمستخدمين المصرح لهم.":"Upload a clear member portrait. Photos are stored privately and visible only to authorized staff."}</p><form action={uploadMemberPhoto} className="record-form member-photo-form"><input type="hidden" name="locale" value={locale}/><input type="hidden" name="member_id" value={memberId}/><label className="form-field"><span>{ar?"اختيار صورة":"Choose photo"}</span><input className="input" type="file" name="profile_photo" accept="image/jpeg,image/png,image/webp" required/></label><small className="muted">{ar?"JPG أو PNG أو WEBP — حتى 5 ميجابايت":"JPG, PNG or WEBP — up to 5 MB"}</small><button className="button" type="submit">{ar?"حفظ الصورة":"Save photo"}</button></form></div></section>\n  <div className="detail-grid">
    <section className="data-panel"><h2>{ar?"تعديل البيانات الأساسية":"Edit personal details"}</h2><form action={updateMember} className="record-form">
     <input type="hidden" name="locale" value={locale}/><input type="hidden" name="member_id" value={memberId}/><input type="hidden" name="status" value={member.status}/>
     <div className="form-grid">

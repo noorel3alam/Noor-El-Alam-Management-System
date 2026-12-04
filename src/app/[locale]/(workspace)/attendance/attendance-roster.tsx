@@ -36,7 +36,6 @@ export default function AttendanceRoster({
   const [values, setValues] = useState<Record<string, Status>>(() => initialStatuses(activities[0]));
   const [notes, setNotes] = useState<Record<string, string>>({});
 
-  const selectedActivity = activities.find((activity) => activity.id === activityId);
   const visibleMembers = useMemo(() => {
     const query = filter.trim().toLocaleLowerCase();
     if (!query) return members;

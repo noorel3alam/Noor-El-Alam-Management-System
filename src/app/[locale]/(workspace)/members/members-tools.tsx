@@ -3,7 +3,7 @@ import {useMemo,useState} from "react";
 import * as XLSX from "xlsx";
 import {importMembers} from "../actions";
 
-type MemberRow={member_number:string|null;first_name:string;middle_name:string|null;last_name:string;preferred_name:string|null;national_id:string|null;member_type:"PERMANENT"|"TEMPORARY";status:"ACTIVE"|"INACTIVE"|"SUSPENDED"|"FORMER_MEMBER";joined_on:string|null;date_of_birth:string|null;notes:string|null;phone_number:string|null};
+type MemberRow={member_number:string|null;first_name:string;middle_name:string|null;last_name:string;preferred_name:string|null;national_id:string|null;member_type:"PERMANENT"|"TEMPORARY";status:"ACTIVE"|"INACTIVE"|"SUSPENDED"|"FORMER_MEMBER"|"PENDING";joined_on:string|null;date_of_birth:string|null;notes:string|null;phone_number:string|null};
 type Props={locale:"en"|"ar";members:MemberRow[]};
 type ImportRow={first_name:string;middle_name?:string;last_name:string;preferred_name?:string;national_id?:string;member_type:"PERMANENT"|"TEMPORARY";status:"ACTIVE"|"INACTIVE"|"SUSPENDED"|"FORMER_MEMBER";joined_on?:string;date_of_birth?:string;notes?:string;phone_number?:string};
 const aliases:Record<string,string>={

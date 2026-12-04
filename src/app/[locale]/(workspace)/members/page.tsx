@@ -68,9 +68,7 @@ export default async function MembersPage({params,searchParams}:{params:Promise<
  <section className="data-panel">
   <div className="section-heading"><div><p className="eyebrow">{ar?"ملف جديد":"NEW RECORD"}</p><h2>{ar?"إضافة عضو":"Add a member"}</h2><p className="page-subtitle">{ar?"رقم العضوية يُنشأ تلقائياً. يمكن إسناد العضو إلى أكثر من قسم.":"Member numbers are generated automatically. A member can belong to multiple departments."}</p></div></div>
   <form action={createMember} className="record-form"><input type="hidden" name="locale" value={locale}/><div className="form-grid">
-   <label className="form-field"><span>{ar?"الاسم الأول *":"First name *"}</span><input className="input" name="first_name" required maxLength={100}/></label>
-   <label className="form-field"><span>{ar?"الاسم الأوسط":"Middle name"}</span><input className="input" name="middle_name" maxLength={100}/></label>
-   <label className="form-field"><span>{ar?"اسم العائلة *":"Last name *"}</span><input className="input" name="last_name" required maxLength={100}/></label>
+   <label className="form-field form-field-wide"><span>{ar?"الاسم بالكامل *":"Full name *"}</span><input className="input" name="full_name" required maxLength={250} placeholder={ar?"اكتب الاسم بالكامل هنا":"Enter the member's full name"}/></label>
    <label className="form-field"><span>{ar?"الاسم المفضل":"Preferred name"}</span><input className="input" name="preferred_name" maxLength={100}/></label>
    <label className="form-field"><span>{ar?"رقم العضوية":"Member number"}</span><input className="input" value={ar?"يُنشأ تلقائياً عند الحفظ":"Assigned automatically when saved"} readOnly aria-readonly="true"/><small className="muted">{ar?"لا يمكن تغييره يدوياً.":"This number cannot be edited manually."}</small></label>
    <label className="form-field"><span>{ar?"رقم الهاتف":"Phone number"}</span><input className="input" name="phone_number" type="tel" maxLength={40}/></label>

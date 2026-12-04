@@ -1,0 +1,123 @@
+"use server";
+import {redirect} from "next/navigation";
+import {createClient} from "@/lib/supabase/server";
+import {requireUser} from "@/lib/auth";
+import {revalidatePath} from "next/cache";
+import {z} from "zod";
+const localeSchema=z.enum(["en","ar"]);
+export async function signOut(locale:string) {
+ const safeLocale=locale==="ar"?"ar":"en";
+ const supabase=await createClient();await supabase.auth.signOut();redirect("/"+safeLocale+"/login");
+}
+export async function updatePreferences(formData:FormData) {
+ const locale=localeSchema.safeParse(formData.get("locale"));
+ const preferredLocale=localeSchema.safeParse(formData.get("preferred_locale"));
+ const preferredTheme=z.enum(["light","dark","system"]).safeParse(formData.get("preferred_theme"));
+ if(!locale.success||!preferredLocale.success||!preferredTheme.success)redirect("/en/profile?error=validation");
+ const {supabase,user}=await requireUser(locale.data);
+ const {error}=await supabase.from("system_users").update({preferred_locale:preferredLocale.data,preferred_theme:preferredTheme.data}).eq("id",user.id);
+ if(error){console.error("Unable to save user preferences.",error);redirect("/"+locale.data+"/profile?error=save");}
+ redirect("/"+preferredLocale.data+"/profile?saved=1");
+}
+const memberSchema=z.object({
+ member_number:z.string().trim().max(40).optional(),
+ first_name:z.string().trim().min(1).max(100),
+ middle_name:z.string().trim().max(100).optional(),
+ last_name:z.string().trim().min(1).max(100),
+ preferred_name:z.string().trim().max(100).optional(),
+ date_of_birth:z.string().optional(),
+ national_id:z.string().trim().max(40).optional(),
+ member_type:z.enum(["PERMANENT","TEMPORARY"]),
+ status:z.enum(["ACTIVE","INACTIVE","SUSPENDED","FORMER_MEMBER"]),
+ joined_on:z.string().optional(),
+ notes:z.string().trim().max(4000).optional(),
+ phone_number:z.string().trim().max(40).optional()
+});
+const clean=(value:unknown)=>typeof value==="string"&&value.trim()?value.trim():null;
+export async function createMember(formData:FormData) {
+ const locale=localeSchema.parse(formData.get("locale"));
+ const parsed=memberSchema.safeParse(Object.fromEntries(formData.entries()));
+ if(!parsed.success)redirect("/"+locale+"/members?error=validation");
+ const input=parsed.data,{supabase,user}=await requireUser(locale);
+ const {data,error}=await supabase.from("members").insert({
+  member_number:clean(input.member_number),first_name:input.first_name,middle_name:clean(input.middle_name),last_name:input.last_name,
+  preferred_name:clean(input.preferred_name),date_of_birth:clean(input.date_of_birth),national_id:clean(input.national_id),
+  member_type:input.member_type,status:input.status,joined_on:clean(input.joined_on),notes:clean(input.notes)
+ }).select("id").single();
+ if(error||!data){console.error("Member creation failed.",error);redirect("/"+locale+"/members?error=save");}
+ if(clean(input.phone_number)){
+  const {error:phoneError}=await supabase.from("member_phones").insert({member_id:data.id,phone_number:input.phone_number,is_primary:true});
+  if(phoneError){console.error("Member phone could not be saved.",phoneError);redirect("/"+locale+"/members?created=1&warning=phone");}
+ }
+ if(input.status!=="ACTIVE")await supabase.from("member_status_history").insert({member_id:data.id,old_status:null,new_status:input.status,changed_by:user.id,reason:"Initial member status"});
+ revalidatePath("/"+locale+"/members");revalidatePath("/"+locale+"/insights");
+ redirect("/"+locale+"/members?created=1");
+}
+export async function updateMember(formData:FormData) {
+ const locale=localeSchema.parse(formData.get("locale")),memberId=z.string().uuid().parse(formData.get("member_id"));
+ const parsed=memberSchema.safeParse(Object.fromEntries(formData.entries()));
+ if(!parsed.success)redirect("/"+locale+"/members/"+memberId+"?error=validation");
+ const input=parsed.data,{supabase}=await requireUser(locale);
+ const {error}=await supabase.from("members").update({
+  member_number:clean(input.member_number),first_name:input.first_name,middle_name:clean(input.middle_name),last_name:input.last_name,
+  preferred_name:clean(input.preferred_name),date_of_birth:clean(input.date_of_birth),national_id:clean(input.national_id),
+  member_type:input.member_type,joined_on:clean(input.joined_on),notes:clean(input.notes),updated_at:new Date().toISOString()
+ }).eq("id",memberId).is("archived_at",null);
+ if(error){console.error("Member update failed.",error);redirect("/"+locale+"/members/"+memberId+"?error=save");}
+ if(clean(input.phone_number)){
+  const {data:phone}=await supabase.from("member_phones").select("id").eq("member_id",memberId).eq("is_primary",true).maybeSingle();
+  if(phone)await supabase.from("member_phones").update({phone_number:input.phone_number}).eq("id",phone.id);
+  else await supabase.from("member_phones").insert({member_id:memberId,phone_number:input.phone_number,is_primary:true});
+ }
+ revalidatePath("/"+locale+"/members");revalidatePath("/"+locale+"/members/"+memberId);revalidatePath("/"+locale+"/insights");
+ redirect("/"+locale+"/members/"+memberId+"?saved=1");
+}
+export async function archiveMember(formData:FormData) {
+ const locale=localeSchema.parse(formData.get("locale")),memberId=z.string().uuid().parse(formData.get("member_id"));
+ const {supabase}=await requireUser(locale);
+ const {error}=await supabase.from("members").update({archived_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq("id",memberId).is("archived_at",null);
+ if(error){console.error("Member archive failed.",error);redirect("/"+locale+"/members/"+memberId+"?error=archive");}
+ revalidatePath("/"+locale+"/members");revalidatePath("/"+locale+"/insights");redirect("/"+locale+"/members?archived=1");
+}
+export async function updateMemberStatus(formData:FormData) {
+ const locale=localeSchema.parse(formData.get("locale")),memberId=z.string().uuid().parse(formData.get("member_id"));
+ const nextStatus=z.enum(["ACTIVE","INACTIVE","SUSPENDED","FORMER_MEMBER"]).parse(formData.get("status"));
+ const reason=z.string().trim().max(1000).optional().parse(formData.get("reason")||undefined);
+ const {supabase,user}=await requireUser(locale);
+ const {data:current,error:readError}=await supabase.from("members").select("status").eq("id",memberId).is("archived_at",null).single();
+ if(readError||!current)redirect("/"+locale+"/members/"+memberId+"?error=notfound");
+ if(current.status!==nextStatus){
+  const {error}=await supabase.from("members").update({status:nextStatus,updated_at:new Date().toISOString()}).eq("id",memberId);
+  if(error){console.error("Member status update failed.",error);redirect("/"+locale+"/members/"+memberId+"?error=save");}
+  const {error:historyError}=await supabase.from("member_status_history").insert({member_id:memberId,old_status:current.status,new_status:nextStatus,changed_by:user.id,reason:clean(reason)});
+  if(historyError)console.error("Member status history could not be recorded.",historyError);
+ }
+ revalidatePath("/"+locale+"/members");revalidatePath("/"+locale+"/members/"+memberId);revalidatePath("/"+locale+"/insights");
+ redirect("/"+locale+"/members/"+memberId+"?saved=1");
+}
+const activitySchema=z.object({title:z.string().trim().min(2).max(180),activity_type:z.enum(["WORKSHOP","REHEARSAL"]),description:z.string().trim().max(3000).optional(),starts_at:z.string().min(1),ends_at:z.string().optional(),location:z.string().trim().max(250).optional()});
+export async function createActivity(formData:FormData) {
+ const locale=localeSchema.parse(formData.get("locale")),parsed=activitySchema.safeParse(Object.fromEntries(formData.entries()));
+ if(!parsed.success)redirect("/"+locale+"/attendance?error=validation");
+ const {supabase,user}=await requireUser(locale),v=parsed.data;
+ const start=new Date(v.starts_at),end=v.ends_at?new Date(v.ends_at):null;
+ if(Number.isNaN(start.getTime())||(end&& (Number.isNaN(end.getTime())||end<start)))redirect("/"+locale+"/attendance?error=dates");
+ const {error}=await supabase.from("activities").insert({title:v.title,activity_type:v.activity_type,description:clean(v.description),starts_at:start.toISOString(),ends_at:end?.toISOString()||null,location:clean(v.location),created_by:user.id});
+ if(error){console.error("Activity creation failed.",error);redirect("/"+locale+"/attendance?error=activity");}
+ revalidatePath("/"+locale+"/attendance");revalidatePath("/"+locale+"/insights");redirect("/"+locale+"/attendance?activityCreated=1");
+}
+export async function recordAttendance(formData:FormData) {
+ const locale=localeSchema.parse(formData.get("locale")),activityId=z.string().uuid().parse(formData.get("activity_id")),memberId=z.string().uuid().parse(formData.get("member_id"));
+ const status=z.enum(["PRESENT","ABSENT","LATE","EXCUSED","LEFT_EARLY"]).parse(formData.get("status"));
+ const note=z.string().trim().max(1000).optional().parse(formData.get("note")||undefined);
+ const {supabase,user}=await requireUser(locale);
+ const {data:old}=await supabase.from("attendance_records").select("id,status").eq("activity_id",activityId).eq("member_id",memberId).maybeSingle();
+ const payload={activity_id:activityId,member_id:memberId,status,recorded_by:user.id,note:clean(note),recorded_at:new Date().toISOString()};
+ const {error}=await supabase.from("attendance_records").upsert(payload,{onConflict:"activity_id,member_id"}).select("id").single();
+ if(error){console.error("Attendance save failed.",error);redirect("/"+locale+"/attendance?error=attendance");}
+ if(old&&old.status!==status) {
+  const {data:record}=await supabase.from("attendance_records").select("id").eq("activity_id",activityId).eq("member_id",memberId).single();
+  if(record)await supabase.from("attendance_history").insert({attendance_record_id:record.id,old_status:old.status,new_status:status,changed_by:user.id,reason:clean(note)});
+ }
+ revalidatePath("/"+locale+"/attendance");revalidatePath("/"+locale+"/insights");redirect("/"+locale+"/attendance?saved=1");
+}

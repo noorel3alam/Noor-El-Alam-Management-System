@@ -53,6 +53,32 @@ export async function createMember(formData:FormData) {
  revalidatePath("/"+locale+"/members");revalidatePath("/"+locale+"/insights");
  redirect("/"+locale+"/members?created=1");
 }
+export async function updateMember(formData:FormData) {
+ const locale=localeSchema.parse(formData.get("locale")),memberId=z.string().uuid().parse(formData.get("member_id"));
+ const parsed=memberSchema.safeParse(Object.fromEntries(formData.entries()));
+ if(!parsed.success)redirect("/"+locale+"/members/"+memberId+"?error=validation");
+ const input=parsed.data,{supabase}=await requireUser(locale);
+ const {error}=await supabase.from("members").update({
+  member_number:clean(input.member_number),first_name:input.first_name,middle_name:clean(input.middle_name),last_name:input.last_name,
+  preferred_name:clean(input.preferred_name),date_of_birth:clean(input.date_of_birth),national_id:clean(input.national_id),
+  member_type:input.member_type,joined_on:clean(input.joined_on),notes:clean(input.notes),updated_at:new Date().toISOString()
+ }).eq("id",memberId).is("archived_at",null);
+ if(error){console.error("Member update failed.",error);redirect("/"+locale+"/members/"+memberId+"?error=save");}
+ if(clean(input.phone_number)){
+  const {data:phone}=await supabase.from("member_phones").select("id").eq("member_id",memberId).eq("is_primary",true).maybeSingle();
+  if(phone)await supabase.from("member_phones").update({phone_number:input.phone_number}).eq("id",phone.id);
+  else await supabase.from("member_phones").insert({member_id:memberId,phone_number:input.phone_number,is_primary:true});
+ }
+ revalidatePath("/"+locale+"/members");revalidatePath("/"+locale+"/members/"+memberId);revalidatePath("/"+locale+"/insights");
+ redirect("/"+locale+"/members/"+memberId+"?saved=1");
+}
+export async function archiveMember(formData:FormData) {
+ const locale=localeSchema.parse(formData.get("locale")),memberId=z.string().uuid().parse(formData.get("member_id"));
+ const {supabase}=await requireUser(locale);
+ const {error}=await supabase.from("members").update({archived_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq("id",memberId).is("archived_at",null);
+ if(error){console.error("Member archive failed.",error);redirect("/"+locale+"/members/"+memberId+"?error=archive");}
+ revalidatePath("/"+locale+"/members");revalidatePath("/"+locale+"/insights");redirect("/"+locale+"/members?archived=1");
+}
 export async function updateMemberStatus(formData:FormData) {
  const locale=localeSchema.parse(formData.get("locale")),memberId=z.string().uuid().parse(formData.get("member_id"));
  const nextStatus=z.enum(["ACTIVE","INACTIVE","SUSPENDED","FORMER_MEMBER"]).parse(formData.get("status"));

@@ -26,7 +26,7 @@ const memberSchema=z.object({
  date_of_birth:z.string().optional(),
  national_id:z.string().trim().max(40).optional(),
  member_type:z.enum(["PERMANENT","TEMPORARY"]),
- status:z.enum(["ACTIVE","INACTIVE","SUSPENDED","FORMER_MEMBER"]),
+ status:z.enum(["ACTIVE","INACTIVE","SUSPENDED","FORMER_MEMBER","PENDING"]),
  joined_on:z.string().optional(),
  notes:z.string().trim().max(4000).optional(),
  phone_number:z.string().trim().max(40).optional()
@@ -159,7 +159,7 @@ export async function updateMemberDepartments(formData:FormData) {
 }
 export async function updateMemberStatus(formData:FormData) {
  const locale=localeSchema.parse(formData.get("locale")),memberId=z.string().uuid().parse(formData.get("member_id"));
- const nextStatus=z.enum(["ACTIVE","INACTIVE","SUSPENDED","FORMER_MEMBER"]).parse(formData.get("status"));
+ const nextStatus=z.enum(["ACTIVE","INACTIVE","SUSPENDED","FORMER_MEMBER","PENDING"]).parse(formData.get("status"));
  const reason=z.string().trim().max(1000).optional().parse(formData.get("reason")||undefined);
  const {supabase,user}=await requireUser(locale);
  const {data:current,error:readError}=await supabase.from("members").select("status").eq("id",memberId).is("archived_at",null).single();

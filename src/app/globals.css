@@ -473,3 +473,23 @@ a{ text-underline-offset:3px }
  .roster-footer { align-items: stretch; flex-direction: column; }
  .roster-footer .button { width: 100%; }
 }
+
+
+/* Member management workspace */
+.members-stats .stat-card{min-height:118px;display:flex;flex-direction:column;justify-content:center;gap:.3rem}
+.members-stats .stat-card>small{color:var(--muted);font-size:.68rem;letter-spacing:.07em;text-transform:uppercase}
+.members-stats .stat-card>strong{font-size:2rem;line-height:1.2}
+.members-stats .stat-card>span{font-size:.75rem}
+.member-filter-form{display:grid;grid-template-columns:minmax(220px,1.5fr) repeat(3,minmax(145px,1fr)) auto;gap:.8rem;align-items:end;margin:1.2rem 0}
+.member-filter-form .form-field{min-width:0}
+.member-filter-actions{display:flex;gap:.45rem;align-items:center}
+.member-filter-actions .button{white-space:nowrap}
+.directory-result-line{display:flex;justify-content:space-between;gap:1rem;padding:.7rem 0;color:var(--muted);font-size:.78rem;border-top:1px solid var(--line)}
+.directory-result-line strong{color:var(--text)}
+.member-row-secondary{display:block;margin-top:.2rem;color:var(--muted);font-size:.75rem}
+.member-department-options{display:flex;flex-wrap:wrap;gap:.55rem}
+.member-department-option{display:inline-flex;align-items:center;gap:.55rem;padding:.55rem .75rem;border:1px solid var(--line);border-radius:4px;background:var(--surface);font-size:.86rem;cursor:pointer}
+.member-department-option input{accent-color:var(--gold);width:16px;height:16px}
+.member-department-option:has(input:checked){background:var(--gold-soft);border-color:#d6c3a6;color:#654b2c}
+@media(max-width:1050px){.member-filter-form{grid-template-columns:repeat(2,minmax(0,1fr))}.member-search-field{grid-column:1/-1}.member-filter-actions{grid-column:1/-1}}
+@media(max-width:560px){.member-filter-form{grid-template-columns:1fr}.member-search-field,.member-filter-actions{grid-column:auto}.member-filter-actions>*{flex:1}.directory-result-line{flex-direction:column;gap:.2rem}.members-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}

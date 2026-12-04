@@ -29,6 +29,7 @@ export default function LoginPage() {
     {(error||redirectMessage)&&<p className="form-alert" role="alert">{error||redirectMessage}</p>}
     <label className="form-field"><span>{t.email}</span><input className="input" type="email" autoComplete="username" inputMode="email" required value={email} onChange={event=>setEmail(event.target.value)} placeholder="name@example.com"/></label>
     <label className="form-field"><span>{t.password}</span><input className="input" type="password" autoComplete="current-password" required value={password} onChange={event=>setPassword(event.target.value)}/></label>
+    <div className="auth-form-top"><Link href={"/"+locale+"/forgot-password"}>{locale==="ar"?"نسيت كلمة المرور؟":"Forgot password?"}</Link></div>
     <button className="button auth-submit" type="submit" disabled={busy}>{busy?t.signingIn:t.signIn}<span aria-hidden="true">↗</span></button>
     <p className="auth-footnote">{locale==="ar"?"الوصول متاح لحسابات النظام التي ينشئها المسؤول فقط.":"Access is limited to system accounts provisioned by an administrator."}</p>
    </form><p className="auth-copyright">© {new Date().getFullYear()} NOOR EL ALAM</p>

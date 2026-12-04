@@ -457,3 +457,19 @@ a{ text-underline-offset:3px }
 @media(prefers-reduced-motion:reduce){
  .content-area,.page-heading{animation:none!important}
 }
+
+
+/* Attendance register */
+.attendance-roster { margin-block: 1.5rem; }
+.roster-toolbar { display: grid; grid-template-columns: minmax(260px, 1.2fr) minmax(220px, .8fr); gap: 1rem; align-items: end; }
+.roster-counts { display: flex; flex-wrap: wrap; gap: .55rem; margin: .35rem 0 1rem; }
+.roster-counts span { display: inline-flex; align-items: center; gap: .45rem; padding: .42rem .7rem; border: 1px solid var(--border, #e7e2d9); border-radius: 4px; font-size: .82rem; }
+.roster-counts strong { font-variant-numeric: tabular-nums; }
+.roster-status { min-width: 132px; }
+.roster-note { min-width: 150px; }
+.roster-footer { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-top: 1rem; }
+@media (max-width: 700px) {
+ .roster-toolbar { grid-template-columns: 1fr; }
+ .roster-footer { align-items: stretch; flex-direction: column; }
+ .roster-footer .button { width: 100%; }
+}

@@ -4,7 +4,7 @@ import {requireUser} from "@/lib/auth";
 import {createMember} from "../actions";
 import {MembersTools} from "./members-tools";
 
-type Member={id:string;member_number:string|null;first_name:string;middle_name:string|null;last_name:string;preferred_name:string|null;member_type:"PERMANENT"|"TEMPORARY";status:"ACTIVE"|"INACTIVE"|"SUSPENDED"|"FORMER_MEMBER";joined_on:string|null;date_of_birth:string|null;national_id:string|null;notes:string|null;profile_photo_path:string|null;member_phones:{phone_number:string;is_primary:boolean}[]|null};
+type Member={id:string;member_number:string|null;first_name:string;middle_name:string|null;last_name:string;preferred_name:string|null;member_type:"PERMANENT"|"TEMPORARY";status:"ACTIVE"|"INACTIVE"|"SUSPENDED"|"FORMER_MEMBER"|"PENDING";joined_on:string|null;date_of_birth:string|null;national_id:string|null;notes:string|null;profile_photo_path:string|null;member_phones:{phone_number:string;is_primary:boolean}[]|null};
 type Department={id:string;name_en:string;name_ar:string};
 
 export default async function MembersPage({params,searchParams}:{params:Promise<{locale:string}>;searchParams:Promise<{q?:string;status?:string;type?:string;department?:string;sort?:string;error?:string;created?:string;warning?:string;imported?:string;skipped?:string;importError?:string;archived?:string}>}) {
@@ -31,7 +31,7 @@ export default async function MembersPage({params,searchParams}:{params:Promise<
  }
  const directoryMembers=[...canonicalByName.values()];
  const term=(query.q||"").trim().toLocaleLowerCase();
- const validStatuses=["ACTIVE","INACTIVE","SUSPENDED","FORMER_MEMBER"];
+ const validStatuses=["ACTIVE","INACTIVE","SUSPENDED","FORMER_MEMBER","PENDING"];
  const statusFilter=validStatuses.includes(query.status||"")?query.status:"";
  const typeFilter=["PERMANENT","TEMPORARY"].includes(query.type||"")?query.type:"";
  const departmentFilter=departments.some(d=>d.id===query.department)?query.department:"";
@@ -51,12 +51,12 @@ export default async function MembersPage({params,searchParams}:{params:Promise<
  const temporary=directoryMembers.filter(m=>m.member_type==="TEMPORARY").length;
  const monthStart=new Date();monthStart.setDate(1);monthStart.setHours(0,0,0,0);
  const newThisMonth=directoryMembers.filter(m=>m.joined_on&&new Date(m.joined_on+"T00:00:00")>=monthStart).length;
- const statusLabel=(s:Member["status"])=>({ACTIVE:ar?"نشط":"Active",INACTIVE:ar?"غير نشط":"Inactive",SUSPENDED:ar?"موقوف":"Suspended",FORMER_MEMBER:ar?"عضو سابق":"Former"}[s]);
+ const statusLabel=(s:Member["status"])=>({ACTIVE:ar?"نشط":"Active",INACTIVE:ar?"غير نشط":"Inactive",SUSPENDED:ar?"موقوف":"Suspended",FORMER_MEMBER:ar?"عضو سابق":"Former",PENDING:ar?"قيد المراجعة":"Pending"}[s]);
  const photoPaths=[...new Set(filtered.map(m=>m.profile_photo_path).filter((path):path is string=>Boolean(path)))];
  const {data:photoData}=photoPaths.length?await supabase.storage.from("member-photos").createSignedUrls(photoPaths,3600):{data:[]};
  const photoByPath=new Map((photoData||[]).map(item=>[item.path,item.signedUrl]));
  return <>
- <section className="page-heading"><div><p className="eyebrow">{ar?"إدارة الأفراد":"PEOPLE MANAGEMENT"}</p><h1>{ar?"الأعضاء":"Members"}</h1><p className="page-subtitle">{ar?"مساحة متكاملة لإدارة ملفات الأعضاء والعضويات والفرق وسجل المشاركة.":"A complete workspace for member records, memberships, departments and participation."}</p></div><span className="role-pill">{directoryMembers.length} {ar?"عضو":"members"}</span></section>
+ <section className="page-heading"><div><p className="eyebrow">{ar?"إدارة الأفراد":"PEOPLE MANAGEMENT"}</p><h1>{ar?"الأعضاء":"Members"}</h1><p className="page-subtitle">{ar?"مساحة متكاملة لإدارة ملفات الأعضاء والعضويات والفرق وسجل المشاركة.":"A complete workspace for member records, memberships, departments and participation."}</p></div><div className="member-tool-actions"><Link className="button" href={"/"+locale+"/members/review"}>{ar?"مراجعة الطلبات":"Review applications"}</Link><span className="role-pill">{directoryMembers.length} {ar?"عضو":"members"}</span></div></section>
  <div className="stats-grid members-stats">
   <article className="stat-card"><small>{ar?"إجمالي الأعضاء":"Total members"}</small><strong>{directoryMembers.length}</strong><span className="muted">{ar?"كل السجلات النشطة":"All non-archived records"}</span></article>
   <article className="stat-card"><small>{ar?"الأعضاء النشطون":"Active members"}</small><strong>{active}</strong><span className="muted">{ar?"حالة العضوية الحالية":"Current active status"}</span></article>

@@ -18,6 +18,7 @@ export async function requireUser(locale:string) {
   // Normalize both shapes before resolving the application role.
   const assignments=Array.isArray(systemUser.user_roles)?systemUser.user_roles:systemUser.user_roles?[systemUser.user_roles]:[];
   const role=assignments.map((assignment)=>assignment.role?.code).find((value):value is AppRole=>value==="ADMIN"||value==="MODERATOR"||value==="MEMBER");
-  if(role==="MEMBER") redirect("/"+locale+"/member");\n  if(!role) redirect("/"+locale+"/access-denied");
+  if(role==="MEMBER") redirect("/"+locale+"/member");
+  if(!role) redirect("/"+locale+"/access-denied");
   return {supabase,user,profile:{id:systemUser.id,full_name:systemUser.display_name,role,preferred_locale:systemUser.preferred_locale,preferred_theme:systemUser.preferred_theme}};
 }

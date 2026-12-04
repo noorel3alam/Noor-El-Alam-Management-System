@@ -3,13 +3,16 @@ import { requireUser } from "@/lib/auth";
 import { createTask, updateTask, archiveTask } from "../operations-actions";
 
 type Member = { id: string; first_name: string; last_name: string; member_number: string | null };
-const statusLabel = (status: string, ar: boolean) => ({
-  OPEN: ar ? "مفتوحة" : "Open",
-  IN_PROGRESS: ar ? "قيد التنفيذ" : "In progress",
-  BLOCKED: ar ? "متوقفة" : "Blocked",
-  COMPLETED: ar ? "مكتملة" : "Completed",
-  CANCELLED: ar ? "ملغاة" : "Cancelled",
-} as Record<string, string>)[status] || status);
+const statusLabel = (status: string, ar: boolean) => {
+  const labels: Record<string, string> = {
+    OPEN: ar ? "مفتوحة" : "Open",
+    IN_PROGRESS: ar ? "قيد التنفيذ" : "In progress",
+    BLOCKED: ar ? "متوقفة" : "Blocked",
+    COMPLETED: ar ? "مكتملة" : "Completed",
+    CANCELLED: ar ? "ملغاة" : "Cancelled",
+  };
+  return labels[status] || status;
+};
 
 export default async function TasksPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ error?: string; created?: string; saved?: string; archived?: string; warning?: string }> }) {
   const { locale } = await params;

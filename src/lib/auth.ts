@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-export type AppRole = "ADMIN" | "MODERATOR";
+export type AppRole = "ADMIN" | "MODERATOR" | "MEMBER";
 export type AppTheme = "light" | "dark" | "system";
 type UserRoleAssignment = { role:{code:AppRole}|null };
 type SystemUser = { id:string; display_name:string|null; is_active:boolean; preferred_locale:"en"|"ar"; preferred_theme:AppTheme; user_roles:UserRoleAssignment|UserRoleAssignment[]|null };
@@ -17,7 +17,7 @@ export async function requireUser(locale:string) {
   // PostgREST returns an object for a one-to-one relationship and an array for one-to-many.
   // Normalize both shapes before resolving the application role.
   const assignments=Array.isArray(systemUser.user_roles)?systemUser.user_roles:systemUser.user_roles?[systemUser.user_roles]:[];
-  const role=assignments.map((assignment)=>assignment.role?.code).find((value):value is AppRole=>value==="ADMIN"||value==="MODERATOR");
-  if(!role) redirect("/"+locale+"/access-denied");
+  const role=assignments.map((assignment)=>assignment.role?.code).find((value):value is AppRole=>value==="ADMIN"||value==="MODERATOR"||value==="MEMBER");
+  if(role==="MEMBER") redirect("/"+locale+"/member");\n  if(!role) redirect("/"+locale+"/access-denied");
   return {supabase,user,profile:{id:systemUser.id,full_name:systemUser.display_name,role,preferred_locale:systemUser.preferred_locale,preferred_theme:systemUser.preferred_theme}};
 }

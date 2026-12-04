@@ -2,6 +2,8 @@ import {isLocale} from "@/lib/i18n";
 import {requireUser} from "@/lib/auth";
 export default async function InsightsPage({params}:{params:Promise<{locale:string}>}) {
  const {locale}=await params;if(!isLocale(locale))return null;const ar=locale==="ar";const {supabase}=await requireUser(locale);
+ // Request-time window: analytics should always represent the latest 30 days.
+ // eslint-disable-next-line react-hooks/purity
  const since=new Date(Date.now()-30*24*60*60*1000).toISOString();
  const [members,active,permanent,temporary,activities,totalAttendance,presentCount,lateCount,absentCount,excusedCount,leftEarlyCount]=await Promise.all([
   supabase.from("members").select("id",{count:"exact",head:true}).is("archived_at",null),

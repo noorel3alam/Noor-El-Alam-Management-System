@@ -15,7 +15,10 @@ export async function createTask(formData: FormData) {
     title: z.string().trim().min(2).max(180),
     description: z.string().trim().max(4000).optional(),
     priority: z.enum(["LOW", "NORMAL", "HIGH", "URGENT"]),
-    due_at: z.string().optional().or(z.literal("")),\n    department_id: z.string().uuid().optional().or(z.literal("")),\n    team_id: z.string().uuid().optional().or(z.literal("")),\n    team_id: z.string().uuid().optional().or(z.literal("")),
+    due_at: z.string().optional().or(z.literal("")),
+    department_id: z.string().uuid().optional().or(z.literal("")),
+    team_id: z.string().uuid().optional().or(z.literal("")),
+    team_id: z.string().uuid().optional().or(z.literal("")),
   }).safeParse(Object.fromEntries(formData.entries()));
   if (!parsed.success) redirect(`/${locale}/tasks?error=validation`);
   const { supabase, user } = await requireUser(locale);
@@ -24,7 +27,9 @@ export async function createTask(formData: FormData) {
     const { data: valid, error } = await supabase.from("members").select("id").in("id", memberIds).eq("status", "ACTIVE").is("archived_at", null);
     if (error || (valid?.length ?? 0) !== memberIds.length) redirect(`/${locale}/tasks?error=members`);
   }
-  if(parsed.data.department_id){const {data:department}=await supabase.from("departments").select("id").eq("id",parsed.data.department_id).eq("is_active",true).is("archived_at",null).maybeSingle();if(!department)redirect(`/${locale}/tasks?error=department`);}\n  if(parsed.data.team_id){const {data:team}=await supabase.from("teams").select("id,department_id").eq("id",parsed.data.team_id).eq("is_active",true).is("archived_at",null).maybeSingle();if(!team||(parsed.data.department_id&&team.department_id!==parsed.data.department_id))redirect(`/${locale}/tasks?error=team`);}\n  const dueAt = clean(parsed.data.due_at) ? new Date(parsed.data.due_at!) : null;
+  if(parsed.data.department_id){const {data:department}=await supabase.from("departments").select("id").eq("id",parsed.data.department_id).eq("is_active",true).is("archived_at",null).maybeSingle();if(!department)redirect(`/${locale}/tasks?error=department`);}
+  if(parsed.data.team_id){const {data:team}=await supabase.from("teams").select("id,department_id").eq("id",parsed.data.team_id).eq("is_active",true).is("archived_at",null).maybeSingle();if(!team||(parsed.data.department_id&&team.department_id!==parsed.data.department_id))redirect(`/${locale}/tasks?error=team`);}
+  const dueAt = clean(parsed.data.due_at) ? new Date(parsed.data.due_at!) : null;
   if (dueAt && Number.isNaN(dueAt.getTime())) redirect(`/${locale}/tasks?error=validation`);
   const { data: task, error } = await supabase.from("tasks").insert({
     title: parsed.data.title,
@@ -111,7 +116,8 @@ export async function createProduction(formData: FormData) {
     const { data: department } = await supabase.from("departments").select("id").eq("id", parsed.data.department_id).eq("is_active", true).is("archived_at", null).maybeSingle();
     if (!department) redirect(`/${locale}/productions?error=department`);
   }
-  if(parsed.data.team_id){const {data:team}=await supabase.from("teams").select("id,department_id").eq("id",parsed.data.team_id).eq("is_active",true).is("archived_at",null).maybeSingle();if(!team||(parsed.data.department_id&&team.department_id!==parsed.data.department_id))redirect(`/${locale}/productions?error=team`);}\n  if (parsed.data.starts_on && parsed.data.ends_on && parsed.data.ends_on < parsed.data.starts_on) redirect(`/${locale}/productions?error=dates`);
+  if(parsed.data.team_id){const {data:team}=await supabase.from("teams").select("id,department_id").eq("id",parsed.data.team_id).eq("is_active",true).is("archived_at",null).maybeSingle();if(!team||(parsed.data.department_id&&team.department_id!==parsed.data.department_id))redirect(`/${locale}/productions?error=team`);}
+  if (parsed.data.starts_on && parsed.data.ends_on && parsed.data.ends_on < parsed.data.starts_on) redirect(`/${locale}/productions?error=dates`);
   const { data: production, error } = await supabase.from("productions").insert({
     title: parsed.data.title,
     description: clean(parsed.data.description),

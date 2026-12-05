@@ -210,7 +210,7 @@ export async function importMembers(formData:FormData) {
   accepted.push(row);
  }
  if(!accepted.length)redirect("/"+locale+"/members?imported=0&skipped="+skipped);
- const payload=accepted.map(r=>({first_name:r.first_name,middle_name:clean(r.middle_name),last_name:r.last_name,preferred_name:clean(r.preferred_name),national_id:clean(r.national_id),member_type:r.member_type,status:r.status,joined_on:clean(r.joined_on),date_of_birth:clean(r.date_of_birth),notes:clean(r.notes)}));
+ const payload=accepted.map(r=>({first_name:r.first_name,middle_name:clean(r.middle_name),last_name:r.last_name,preferred_name:clean(r.preferred_name),email:clean(r.email),job_title:clean(r.job_title),national_id:clean(r.national_id),member_type:r.member_type,status:r.status,joined_on:clean(r.joined_on),date_of_birth:clean(r.date_of_birth),notes:clean(r.notes)}));
  const {data:created,error}=await supabase.from("members").insert(payload).select("id,member_number,first_name,middle_name,last_name,national_id");
  if(error||!created){console.error("Member import failed.",error);redirect("/"+locale+"/members?importError=save");}
  const phoneRows: {member_id:string;phone_number:string;is_primary:boolean}[]=[];

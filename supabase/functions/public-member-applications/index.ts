@@ -9,8 +9,15 @@ const respond = (body: Record<string, unknown>, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
 const clean = (value: FormDataEntryValue | null) => typeof value === "string" ? value.trim() : "";
+const normalizeDigits = (value: string) => value
+  .replace(/[٠-٩]/g, (digit) => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit)))
+  .replace(/[۰-۹]/g, (digit) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit)));
+const normalizePhone = (value: string) => {
+  const compact = normalizeDigits(value).replace(/[\s().-]/g, "");
+  return compact.startsWith("00") ? "+" + compact.slice(2) : compact;
+};
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const phonePattern = /^\+?[0-9\s().-]{8,24}$/;
+const phonePattern = /^\+?[0-9]{8,15}$/;
 const recentSubmissions = new Map<string, number[]>();
 
 Deno.serve(async (req) => {
@@ -41,7 +48,7 @@ Deno.serve(async (req) => {
   if (clean(form.get("website"))) return respond({ ok: true });
   const fullName = clean(form.get("full_name"));
   const preferredName = clean(form.get("preferred_name"));
-  const phone = clean(form.get("phone_number"));
+  const phone = normalizePhone(clean(form.get("phone_number")));
   const email = clean(form.get("email")).toLowerCase();
   const jobTitle = clean(form.get("job_title"));
   const nationalId = clean(form.get("national_id"));
@@ -54,14 +61,19 @@ Deno.serve(async (req) => {
   const residenceAddress = clean(form.get("residence_address"));
   const departmentId = clean(form.get("department_id"));
   const teamId = clean(form.get("team_id"));
-  if (fullName.length < 2 || fullName.length > 250 || !phonePattern.test(phone) ||
-      jobTitle.length < 2 || jobTitle.length > 120 ||
-      (email && (email.length > 254 || !emailPattern.test(email))) ||
-      (nationalId && (nationalId.length < 5 || nationalId.length > 40)) ||
-      (isStudent && (!college || college.length > 180 || !academicDepartment || academicDepartment.length > 180)) ||
-      [university, residenceGovernorate, residenceCity].some(value => value.length > 180) || residenceAddress.length > 500) {
-    return respond({ ok: false, code: "validation" }, 400);
-  }
+  const invalidFields: string[] = [];
+  if (fullName.length < 2 || fullName.length > 250) invalidFields.push("full_name");
+  if (!phonePattern.test(phone)) invalidFields.push("phone_number");
+  if (jobTitle.length < 2 || jobTitle.length > 120) invalidFields.push("job_title");
+  if (email && (email.length > 254 || !emailPattern.test(email))) invalidFields.push("email");
+  if (nationalId && (nationalId.length < 5 || nationalId.length > 40)) invalidFields.push("national_id");
+  if (isStudent && (!college || college.length > 180)) invalidFields.push("college");
+  if (isStudent && (!academicDepartment || academicDepartment.length > 180)) invalidFields.push("academic_department");
+  if (university.length > 180) invalidFields.push("university");
+  if (residenceGovernorate.length > 180) invalidFields.push("residence_governorate");
+  if (residenceCity.length > 180) invalidFields.push("residence_city");
+  if (residenceAddress.length > 500) invalidFields.push("residence_address");
+  if (invalidFields.length) return respond({ ok: false, code: "validation", fields: invalidFields }, 400);
 
   const { data: department } = departmentId
     ? await admin.from("departments").select("id").eq("id", departmentId).eq("is_active", true).is("archived_at", null).maybeSingle()

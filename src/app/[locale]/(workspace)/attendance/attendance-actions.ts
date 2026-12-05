@@ -53,8 +53,9 @@ export async function saveAttendanceRoster(formData: FormData) {
     redirect(`/${locale}/attendance?error=members`);
   }
 
-    const {data:assigned,error}=await supabase.from("member_departments").select("member_id").eq("department_id",activity.department_id).in("member_id",memberIds);
-    if(error||(assigned?.length??0)!==memberIds.length)redirect(`/${locale}/attendance?error=scope`);
+  if (activity.department_id) {
+    const { data: assigned, error } = await supabase.from("member_departments").select("member_id").eq("department_id", activity.department_id).in("member_id", memberIds);
+    if (error || (assigned?.length ?? 0) !== memberIds.length) redirect(`/${locale}/attendance?error=scope`);
   }
 
   const { data: previous, error: previousError } = await supabase

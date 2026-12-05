@@ -4,6 +4,7 @@ import {importMembers} from "../actions";
 
 type MemberRow={member_number:string|null;first_name:string;middle_name:string|null;last_name:string;preferred_name:string|null;email:string|null;job_title:string|null;national_id:string|null;member_type:"PERMANENT"|"TEMPORARY";status:"ACTIVE"|"INACTIVE"|"SUSPENDED"|"FORMER_MEMBER"|"PENDING";joined_on:string|null;date_of_birth:string|null;notes:string|null;phone_number:string|null};
 type Props={locale:"en"|"ar";members:MemberRow[]};
+type XlsxModule=typeof import("xlsx");
 type ImportRow={first_name:string;middle_name?:string;last_name:string;preferred_name?:string;email?:string;job_title?:string;national_id?:string;member_type:"PERMANENT"|"TEMPORARY";status:"ACTIVE"|"INACTIVE"|"SUSPENDED"|"FORMER_MEMBER";joined_on?:string;date_of_birth?:string;notes?:string;phone_number?:string};
 const aliases:Record<string,string>={
 "firstname":"first_name","first name":"first_name","الاسم الاول":"first_name","الاسم الأول":"first_name","الاسم":"full_name","full name":"full_name","رقم":"serial",
@@ -19,8 +20,8 @@ const aliases:Record<string,string>={
 };
 const clean=(v:unknown)=>String(v??"").trim();
 const normalizeHeader=(v:unknown)=>clean(v).toLowerCase().replace(/[\u064B-\u065F\u0670\u0640]/g,"").replace(/[أإآ]/g,"ا").replace(/\s+/g," ");
-function dateValue(v:unknown,XLSX:any){if(v instanceof Date&&!Number.isNaN(v.getTime()))return v.toISOString().slice(0,10);if(typeof v==="number"&&v>10000){const d=XLSX.SSF.parse_date_code(v);return d?String(d.y).padStart(4,"0")+"-"+String(d.m).padStart(2,"0")+"-"+String(d.d).padStart(2,"0"):"";}const s=clean(v);if(!s)return "";const iso=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);if(iso)return iso[1]+"-"+iso[2].padStart(2,"0")+"-"+iso[3].padStart(2,"0");const dmy=s.match(/^(\d{1,2})[\/. -](\d{1,2})[\/. -](\d{4})$/);if(dmy)return dmy[3]+"-"+dmy[2].padStart(2,"0")+"-"+dmy[1].padStart(2,"0");return "";}
-function parseRows(rows:Record<string,unknown>[],XLSX:any):{valid:ImportRow[];errors:string[]}{
+function dateValue(v:unknown,XLSX:XlsxModule){if(v instanceof Date&&!Number.isNaN(v.getTime()))return v.toISOString().slice(0,10);if(typeof v==="number"&&v>10000){const d=XLSX.SSF.parse_date_code(v);return d?String(d.y).padStart(4,"0")+"-"+String(d.m).padStart(2,"0")+"-"+String(d.d).padStart(2,"0"):"";}const s=clean(v);if(!s)return "";const iso=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);if(iso)return iso[1]+"-"+iso[2].padStart(2,"0")+"-"+iso[3].padStart(2,"0");const dmy=s.match(/^(\d{1,2})[\/. -](\d{1,2})[\/. -](\d{4})$/);if(dmy)return dmy[3]+"-"+dmy[2].padStart(2,"0")+"-"+dmy[1].padStart(2,"0");return "";}
+function parseRows(rows:Record<string,unknown>[],XLSX:XlsxModule):{valid:ImportRow[];errors:string[]}{
  const valid:ImportRow[]=[],errors:string[]=[];
  rows.forEach((raw,i)=>{
   const row:Record<string,string>={};

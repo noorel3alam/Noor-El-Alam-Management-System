@@ -60,7 +60,7 @@ Deno.serve(async (req) => {
     if (!team || !departmentId || team.department_id !== departmentId) return respond({ ok: false, code: "team_invalid" }, 400);
   }
 
-  const { data: duplicatePhone } = await admin.from("member_applications").select("id").eq("phone_number", phone).eq("status", "PENDING").limit(1).maybeSingle();
+  const forwardedFor = req.headers.get("x-forwarded-for") || req.headers.get("cf-connecting-ip") || "unknown";\n  const ipKey = forwardedFor.split(",")[0].trim().slice(0, 80);\n  const now = Date.now();\n  const recent = (recentSubmissions.get(ipKey) || []).filter(timestamp => now - timestamp < 10 * 60 * 1000);\n  if (recent.length >= 5) return respond({ ok: false, code: "rate_limited" }, 429);\n  recent.push(now);\n  recentSubmissions.set(ipKey, recent);\n\n  const { data: duplicatePhone } = await admin.from("member_applications").select("id").eq("phone_number", phone).eq("status", "PENDING").limit(1).maybeSingle();
   if (duplicatePhone) return respond({ ok: false, code: "duplicate" }, 409);
   const { data: existingPhone } = await admin.from("member_phones").select("id").eq("phone_number", phone).limit(1).maybeSingle();
   if (existingPhone) return respond({ ok: false, code: "already_member" }, 409);

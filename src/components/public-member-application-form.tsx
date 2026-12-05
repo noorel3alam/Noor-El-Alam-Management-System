@@ -30,7 +30,8 @@ export function PublicMemberApplicationForm({locale}:Props){
 
  async function submit(event:React.FormEvent<HTMLFormElement>){
   event.preventDefault();setError("");setSubmitting(true);
-  const form=new FormData(event.currentTarget);
+  const formElement=event.currentTarget;
+  const form=new FormData(formElement);
   form.set("action","submit");
   try{
    const response=await fetch(endpoint,{method:"POST",headers:{apikey:anonKey},body:form});
@@ -47,7 +48,7 @@ export function PublicMemberApplicationForm({locale}:Props){
     throw new Error(messages[data.code]|| (ar?"تعذر إرسال الطلب. حاول مرة أخرى.":"Could not submit the form. Please try again."));
    }
    setSubmitted(true);
-   (event.currentTarget as HTMLFormElement).reset();
+   formElement.reset();
    setDepartmentId("");
   }catch(e){setError(e instanceof Error?e.message:(ar?"حدث خطأ غير متوقع.":"An unexpected error occurred."));}
   finally{setSubmitting(false);}

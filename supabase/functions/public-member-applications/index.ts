@@ -11,6 +11,7 @@ const respond = (body: Record<string, unknown>, status = 200) =>
 const clean = (value: FormDataEntryValue | null) => typeof value === "string" ? value.trim() : "";
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const phonePattern = /^\+?[0-9\s().-]{8,24}$/;
+const recentSubmissions = new Map<string, number[]>();
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });

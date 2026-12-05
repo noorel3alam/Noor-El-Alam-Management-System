@@ -7,7 +7,7 @@ export default async function DashboardPage({params}:{params:Promise<{locale:str
  const [members,activeMembers,applications,pendingApplications]=await Promise.all([
   supabase.from("members").select("id",{count:"exact",head:true}).is("archived_at",null),
   supabase.from("members").select("id",{count:"exact",head:true}).is("archived_at",null).eq("status","ACTIVE"),
-  supabase.from("member_applications").select("id",{count:"exact",head:true}),
+  supabase.from("member_applications").select("id",{count:"exact",head:true}).neq("status","REJECTED"),
   supabase.from("member_applications").select("id",{count:"exact",head:true}).eq("status","PENDING")
  ]);
  const initialCounts={members:members.count||0,activeMembers:activeMembers.count||0,applications:applications.count||0,pendingApplications:pendingApplications.count||0};

@@ -15,7 +15,7 @@ export default async function MemberReviewPage({params,searchParams}:{params:Pro
     supabase.from("member_applications").select("id,full_name,preferred_name,phone_number,email,job_title,national_id,is_student,university,college,academic_department,residence_governorate,residence_city,residence_address,department_id,team_id,profile_photo_path,submitted_at").eq("status","PENDING").order("submitted_at",{ascending:true}),
     supabase.from("departments").select("id,name_en,name_ar"),
     supabase.from("teams").select("id,name_en,name_ar"),
-    supabase.from("member_applications").select("id",{count:"exact",head:true})
+    supabase.from("member_applications").select("id",{count:"exact",head:true}).neq("status","REJECTED")
   ]);
   const applications=(data||[]) as Application[];
   const departmentById=new Map((departments||[]).map((d:any)=>[d.id,d]));

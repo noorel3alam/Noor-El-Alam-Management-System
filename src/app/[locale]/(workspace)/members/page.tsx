@@ -20,7 +20,7 @@ export default async function MembersPage({params,searchParams}:{params:Promise<
   supabase.from("members").select("id",{count:"exact",head:true}).is("archived_at",null).eq("status","ACTIVE"),
   supabase.from("members").select("id",{count:"exact",head:true}).is("archived_at",null).eq("member_type","TEMPORARY"),
   supabase.from("members").select("id",{count:"exact",head:true}).is("archived_at",null).gte("joined_on",monthStartIso),
-  supabase.from("member_applications").select("id",{count:"exact",head:true}),
+  supabase.from("member_applications").select("id",{count:"exact",head:true}).neq("status","REJECTED"),
   supabase.from("member_applications").select("id",{count:"exact",head:true}).eq("status","PENDING")
  ]);
  const allRows=[...(firstPage.data||[])];let error=firstPage.error;

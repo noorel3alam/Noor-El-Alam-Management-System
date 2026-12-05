@@ -18,11 +18,23 @@ export async function reviewMemberApplication(formData:FormData) {
   if(readError||!application||application.status!=="PENDING")redirect("/"+locale+"/members/review?error=stale");
 
   if(decision==="reject"){
-    const {error}=await supabase.from("member_applications").update({
-      status:"REJECTED",reviewed_at:new Date().toISOString(),reviewed_by:user.id
-    }).eq("id",applicationId).eq("status","PENDING");
-    if(error){console.error("Application rejection failed",error);redirect("/"+locale+"/members/review?error=save");}
+    const {data:claimed,error}=await supabase.from("member_applications").update({
+      status:"REJECTED",reviewed_at:new Date().toISOString(),reviewed_by:user.id,profile_photo_path:null
+    }).eq("id",applicationId).eq("status","PENDING").select("id").maybeSingle();
+    if(error||!claimed){console.error("Application rejection failed",error);redirect("/"+locale+"/members/review?error=stale");}
+    if(application.profile_photo_path){
+      const {error:photoError}=await supabase.storage.from("member-photos").remove([application.profile_photo_path]);
+      if(photoError)console.error("Rejected application photo cleanup failed",photoError);
+    }
   }else{
+    const {data:claimed,error:claimError}=await supabase.from("member_applications").update({
+      status:"APPROVED",reviewed_at:new Date().toISOString(),reviewed_by:user.id
+    }).eq("id",applicationId).eq("status","PENDING").select("id").maybeSingle();
+    if(claimError||!claimed)redirect("/"+locale+"/members/review?error=stale");
+    const releaseClaim=async()=>{await supabase.from("member_applications").update({
+      status:"PENDING",reviewed_at:null,reviewed_by:null
+    }).eq("id",applicationId).eq("status","APPROVED");};
+
     const nameParts=application.full_name.trim().split(/\s+/).filter(Boolean);
     const firstName=nameParts[0]||application.full_name.trim();
     const lastName=nameParts.slice(1).join(" ")||firstName;
@@ -33,9 +45,9 @@ export async function reviewMemberApplication(formData:FormData) {
       profile_photo_path:application.profile_photo_path,
       member_type:"TEMPORARY",status:"ACTIVE",joined_on:new Date().toISOString().slice(0,10)
     }).select("id").single();
-    if(createError||!member){console.error("Approved member creation failed",createError);redirect("/"+locale+"/members/review?error=create");}
+    if(createError||!member){await releaseClaim();console.error("Approved member creation failed",createError);redirect("/"+locale+"/members/review?error=create");}
 
-    const rollback=async()=>{await supabase.from("members").update({archived_at:new Date().toISOString()}).eq("id",member.id);};
+    const rollback=async()=>{await supabase.from("members").update({archived_at:new Date().toISOString()}).eq("id",member.id);await releaseClaim();};
     const {error:phoneError}=await supabase.from("member_phones").insert({
       member_id:member.id,phone_number:application.phone_number,is_primary:true,label:"WhatsApp"
     });
@@ -55,9 +67,9 @@ export async function reviewMemberApplication(formData:FormData) {
     }
 
     const {error:applicationError}=await supabase.from("member_applications").update({
-      status:"APPROVED",member_id:member.id,reviewed_at:new Date().toISOString(),reviewed_by:user.id
-    }).eq("id",applicationId).eq("status","PENDING");
-    if(applicationError){await rollback();console.error("Application approval state could not be saved",applicationError);redirect("/"+locale+"/members/review?error=save");}
+      member_id:member.id
+    }).eq("id",applicationId).eq("status","APPROVED");
+    if(applicationError){await rollback();console.error("Application member link could not be saved",applicationError);redirect("/"+locale+"/members/review?error=save");}
   }
 
   revalidatePath("/"+locale+"/members");

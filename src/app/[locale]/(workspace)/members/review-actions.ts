@@ -7,26 +7,61 @@ import {requireUser} from "@/lib/auth";
 
 export async function reviewMemberApplication(formData:FormData) {
   const locale=z.enum(["en","ar"]).parse(formData.get("locale"));
-  const memberId=z.string().uuid().parse(formData.get("member_id"));
+  const applicationId=z.string().uuid().parse(formData.get("application_id"));
   const decision=z.enum(["approve","reject"]).parse(formData.get("decision"));
   const {supabase,user,profile}=await requireUser(locale);
   if(profile.role!=="ADMIN"&&profile.role!=="MODERATOR")redirect("/"+locale+"/access-denied");
-  const {data:member,error:readError}=await supabase.from("members").select("status,joined_on").eq("id",memberId).is("archived_at",null).maybeSingle();
-  if(readError||!member||member.status!=="PENDING")redirect("/"+locale+"/members/review?error=stale");
-  const nextStatus=decision==="approve"?"ACTIVE":"INACTIVE";
-  const {error}=await supabase.from("members").update({
-    status:nextStatus,
-    joined_on:decision==="approve"?(member.joined_on||new Date().toISOString().slice(0,10)):member.joined_on,
-    updated_at:new Date().toISOString()
-  }).eq("id",memberId).eq("status","PENDING");
-  if(error){console.error("Member application review failed.",error);redirect("/"+locale+"/members/review?error=save");}
-  const {error:historyError}=await supabase.from("member_status_history").insert({
-    member_id:memberId,old_status:"PENDING",new_status:nextStatus,changed_by:user.id,
-    reason:decision==="approve"?"Membership application approved":"Membership application rejected"
-  });
-  if(historyError)console.error("Member application history could not be recorded.",historyError);
+
+  const {data:application,error:readError}=await supabase.from("member_applications")
+    .select("id,full_name,preferred_name,phone_number,email,job_title,department_id,team_id,profile_photo_path,status")
+    .eq("id",applicationId).maybeSingle();
+  if(readError||!application||application.status!=="PENDING")redirect("/"+locale+"/members/review?error=stale");
+
+  if(decision==="reject"){
+    const {error}=await supabase.from("member_applications").update({
+      status:"REJECTED",reviewed_at:new Date().toISOString(),reviewed_by:user.id
+    }).eq("id",applicationId).eq("status","PENDING");
+    if(error){console.error("Application rejection failed",error);redirect("/"+locale+"/members/review?error=save");}
+  }else{
+    const nameParts=application.full_name.trim().split(/\s+/).filter(Boolean);
+    const firstName=nameParts[0]||application.full_name.trim();
+    const lastName=nameParts.slice(1).join(" ")||firstName;
+    const {data:member,error:createError}=await supabase.from("members").insert({
+      first_name:firstName,middle_name:null,last_name:lastName,
+      preferred_name:application.preferred_name,
+      email:application.email,job_title:application.job_title,
+      profile_photo_path:application.profile_photo_path,
+      member_type:"TEMPORARY",status:"ACTIVE",joined_on:new Date().toISOString().slice(0,10)
+    }).select("id").single();
+    if(createError||!member){console.error("Approved member creation failed",createError);redirect("/"+locale+"/members/review?error=create");}
+
+    const rollback=async()=>{await supabase.from("members").delete().eq("id",member.id);};
+    const {error:phoneError}=await supabase.from("member_phones").insert({
+      member_id:member.id,phone_number:application.phone_number,is_primary:true,label:"WhatsApp"
+    });
+    if(phoneError){await rollback();console.error("Approved member phone could not be saved",phoneError);redirect("/"+locale+"/members/review?error=save");}
+
+    if(application.department_id){
+      const {error:departmentError}=await supabase.from("member_departments").insert({
+        member_id:member.id,department_id:application.department_id
+      });
+      if(departmentError){await rollback();console.error("Approved member department could not be saved",departmentError);redirect("/"+locale+"/members/review?error=save");}
+    }
+    if(application.team_id){
+      const {error:teamError}=await supabase.from("member_teams").insert({
+        member_id:member.id,team_id:application.team_id
+      });
+      if(teamError){await rollback();console.error("Approved member team could not be saved",teamError);redirect("/"+locale+"/members/review?error=save");}
+    }
+
+    const {error:applicationError}=await supabase.from("member_applications").update({
+      status:"APPROVED",member_id:member.id,reviewed_at:new Date().toISOString(),reviewed_by:user.id
+    }).eq("id",applicationId).eq("status","PENDING");
+    if(applicationError){await rollback();console.error("Application approval state could not be saved",applicationError);redirect("/"+locale+"/members/review?error=save");}
+  }
+
   revalidatePath("/"+locale+"/members");
   revalidatePath("/"+locale+"/members/review");
-  revalidatePath("/"+locale+"/member");
+  revalidatePath("/"+locale+"/insights");
   redirect("/"+locale+"/members/review?reviewed="+decision);
 }

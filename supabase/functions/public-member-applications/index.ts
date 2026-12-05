@@ -1,0 +1,104 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.0";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, apikey, x-client-info, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+const respond = (body: Record<string, unknown>, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+
+const clean = (value: FormDataEntryValue | null) => typeof value === "string" ? value.trim() : "";
+const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const phonePattern = /^\+?[0-9\s().-]{8,24}$/;
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  if (req.method !== "POST") return respond({ ok: false, code: "method" }, 405);
+
+  const url = Deno.env.get("SUPABASE_URL");
+  const serviceKey = Deno.env.get("SUPABASE_SECRET_KEY") || Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!url || !serviceKey) return respond({ ok: false, code: "server_config" }, 500);
+  const admin = createClient(url, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } });
+
+  const contentType = req.headers.get("content-type") || "";
+  if (contentType.includes("application/json")) {
+    let body: Record<string, unknown>;
+    try { body = await req.json(); } catch { return respond({ ok: false, code: "invalid" }, 400); }
+    if (body.action !== "options") return respond({ ok: false, code: "invalid" }, 400);
+    const [{ data: departments, error: departmentError }, { data: teams, error: teamError }] = await Promise.all([
+      admin.from("departments").select("id,name_en,name_ar").eq("is_active", true).is("archived_at", null).order("name_en"),
+      admin.from("teams").select("id,department_id,name_en,name_ar").eq("is_active", true).is("archived_at", null).order("name_en"),
+    ]);
+    if (departmentError || teamError) return respond({ ok: false, code: "options_failed" }, 500);
+    return respond({ ok: true, departments: departments || [], teams: teams || [] });
+  }
+
+  if (!contentType.includes("multipart/form-data")) return respond({ ok: false, code: "invalid_content_type" }, 415);
+  let form: FormData;
+  try { form = await req.formData(); } catch { return respond({ ok: false, code: "invalid" }, 400); }
+  if (clean(form.get("website"))) return respond({ ok: true });
+  const fullName = clean(form.get("full_name"));
+  const preferredName = clean(form.get("preferred_name"));
+  const phone = clean(form.get("phone_number"));
+  const email = clean(form.get("email")).toLowerCase();
+  const jobTitle = clean(form.get("job_title"));
+  const departmentId = clean(form.get("department_id"));
+  const teamId = clean(form.get("team_id"));
+  if (fullName.length < 2 || fullName.length > 250 || !phonePattern.test(phone) ||
+      jobTitle.length < 2 || jobTitle.length > 120 ||
+      (email && (email.length > 254 || !emailPattern.test(email)))) {
+    return respond({ ok: false, code: "validation" }, 400);
+  }
+
+  const { data: department } = departmentId
+    ? await admin.from("departments").select("id").eq("id", departmentId).eq("is_active", true).is("archived_at", null).maybeSingle()
+    : { data: null };
+  if (departmentId && !department) return respond({ ok: false, code: "department_invalid" }, 400);
+  if (teamId) {
+    const { data: team } = await admin.from("teams").select("id,department_id").eq("id", teamId).eq("is_active", true).is("archived_at", null).maybeSingle();
+    if (!team || !departmentId || team.department_id !== departmentId) return respond({ ok: false, code: "team_invalid" }, 400);
+  }
+
+  const { data: duplicatePhone } = await admin.from("member_applications").select("id").eq("phone_number", phone).eq("status", "PENDING").limit(1).maybeSingle();
+  if (duplicatePhone) return respond({ ok: false, code: "duplicate" }, 409);
+  const { data: existingPhone } = await admin.from("member_phones").select("id").eq("phone_number", phone).limit(1).maybeSingle();
+  if (existingPhone) return respond({ ok: false, code: "already_member" }, 409);
+  if (email) {
+    const { data: duplicateEmail } = await admin.from("member_applications").select("id").ilike("email", email).eq("status", "PENDING").limit(1).maybeSingle();
+    if (duplicateEmail) return respond({ ok: false, code: "duplicate" }, 409);
+  }
+
+  let photoPath: string | null = null;
+  const photo = form.get("profile_photo");
+  if (photo instanceof File && photo.size > 0) {
+    const extensions: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
+    const extension = extensions[photo.type];
+    if (!extension || photo.size > 5 * 1024 * 1024) return respond({ ok: false, code: "photo_invalid" }, 400);
+    photoPath = "applications/" + crypto.randomUUID() + "." + extension;
+    const { error: uploadError } = await admin.storage.from("member-photos").upload(photoPath, photo, {
+      upsert: false, contentType: photo.type, cacheControl: "3600",
+    });
+    if (uploadError) {
+      console.error("Application photo upload failed", uploadError);
+      return respond({ ok: false, code: "photo_upload" }, 500);
+    }
+  }
+
+  const { data: application, error } = await admin.from("member_applications").insert({
+    full_name: fullName,
+    preferred_name: preferredName || null,
+    phone_number: phone,
+    email: email || null,
+    job_title: jobTitle,
+    department_id: departmentId || null,
+    team_id: teamId || null,
+    profile_photo_path: photoPath,
+  }).select("id").single();
+  if (error || !application) {
+    if (photoPath) await admin.storage.from("member-photos").remove([photoPath]);
+    console.error("Public member application insert failed", error);
+    return respond({ ok: false, code: "save_failed" }, 500);
+  }
+  return respond({ ok: true, application_id: application.id });
+});

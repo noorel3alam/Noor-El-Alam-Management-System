@@ -74,6 +74,8 @@ Deno.serve(async (req) => {
   const { data: existingPhone } = await admin.from("member_phones").select("id").eq("phone_number", phone).limit(1).maybeSingle();
   if (existingPhone) return respond({ ok: false, code: "already_member" }, 409);
   if (email) {
+    const { data: existingEmail } = await admin.from("members").select("id").ilike("email", email).is("archived_at", null).limit(1).maybeSingle();
+    if (existingEmail) return respond({ ok: false, code: "already_member" }, 409);
     const { data: duplicateEmail } = await admin.from("member_applications").select("id").ilike("email", email).eq("status", "PENDING").limit(1).maybeSingle();
     if (duplicateEmail) return respond({ ok: false, code: "duplicate" }, 409);
   }

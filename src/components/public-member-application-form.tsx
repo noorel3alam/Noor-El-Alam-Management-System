@@ -21,7 +21,7 @@ export function PublicMemberApplicationForm({locale}:Props){
 
  useEffect(()=>{
   let active=true;
-  fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json",apikey:anonKey},body:JSON.stringify({action:"options"})})
+  fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json",apikey:anonKey,Authorization:"Bearer "+anonKey},body:JSON.stringify({action:"options"})})
    .then(async response=>{const data=await response.json();if(!response.ok||!data.ok)throw new Error("options");if(active){setDepartments(data.departments||[]);setTeams(data.teams||[]);}})
    .catch(()=>{if(active)setError(ar?"تعذر تحميل الأقسام والفرق. حاول تحديث الصفحة.":"Could not load departments and teams. Please refresh the page.");})
    .finally(()=>{if(active)setLoadingOptions(false);});
@@ -34,7 +34,7 @@ export function PublicMemberApplicationForm({locale}:Props){
   const form=new FormData(formElement);
   form.set("action","submit");
   try{
-   const response=await fetch(endpoint,{method:"POST",headers:{apikey:anonKey},body:form});
+   const response=await fetch(endpoint,{method:"POST",headers:{apikey:anonKey,Authorization:"Bearer "+anonKey},body:form});
    const data=await response.json();
    if(!response.ok||!data.ok){
     const messages:Record<string,string>={

@@ -36,7 +36,7 @@ export async function saveAttendanceRoster(formData: FormData) {
   const { supabase, user } = await requireUser(locale);
   const { data: activity, error: activityError } = await supabase
     .from("activities")
-    .select("id,department_id,team_id")
+    .select("id,department_id")
     .eq("id", activityId.data)
     .is("archived_at", null)
     .maybeSingle();
@@ -52,10 +52,7 @@ export async function saveAttendanceRoster(formData: FormData) {
   if (membersError || (validMembers?.length ?? 0) !== memberIds.length) {
     redirect(`/${locale}/attendance?error=members`);
   }
-  if(activity.team_id){
-    const {data:assigned,error}=await supabase.from("member_teams").select("member_id").eq("team_id",activity.team_id).in("member_id",memberIds);
-    if(error||(assigned?.length??0)!==memberIds.length)redirect(`/${locale}/attendance?error=scope`);
-  }else if(activity.department_id){
+
     const {data:assigned,error}=await supabase.from("member_departments").select("member_id").eq("department_id",activity.department_id).in("member_id",memberIds);
     if(error||(assigned?.length??0)!==memberIds.length)redirect(`/${locale}/attendance?error=scope`);
   }

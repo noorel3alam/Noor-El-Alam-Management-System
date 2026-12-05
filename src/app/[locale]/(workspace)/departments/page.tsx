@@ -1,0 +1,18 @@
+import {isLocale} from "@/lib/i18n";
+import {requireUser} from "@/lib/auth";
+import {createDepartment,setDepartmentActive} from "../teams-actions";
+export default async function DepartmentsPage({params,searchParams}:{params:Promise<{locale:string}>;searchParams:Promise<{error?:string;saved?:string}>}){
+ const {locale}=await params;if(!isLocale(locale))return null;const ar=locale==="ar",query=await searchParams;const {supabase}=await requireUser(locale);
+ const [{data:departments,error},{data:assignments}]=await Promise.all([
+  supabase.from("departments").select("id,name_en,name_ar,description,is_active").is("archived_at",null).order("name_en"),
+  supabase.from("member_departments").select("member_id,department_id")
+ ]);
+ const rows=departments||[];const counts=new Map<string,number>();for(const row of assignments||[])counts.set(row.department_id,(counts.get(row.department_id)||0)+1);
+ return <>
+  <section className="page-heading"><div><p className="eyebrow">{ar?"الهيكل التنظيمي":"ORGANIZATION STRUCTURE"}</p><h1>{ar?"الأقسام":"Departments"}</h1><p className="page-subtitle">{ar?"أنشئ الأقسام واربط كل عضو بقسم واحد أو أكثر.":"Create departments and assign each member to one or multiple departments."}</p></div><span className="role-pill">{rows.length} {ar?"قسم":"departments"}</span></section>
+  {query.saved&&<p className="success-banner">{query.saved==="department"?(ar?"تم إنشاء القسم.":"Department created."):(ar?"تم تحديث الحالة.":"Status updated.")}</p>}
+  {query.error&&<p className="form-alert">{ar?"تعذر حفظ البيانات. تحقق من الاسم.":"Could not save. Check the department name."}</p>}
+  <div className="detail-grid"><section className="data-panel"><p className="eyebrow">{ar?"قسم جديد":"NEW DEPARTMENT"}</p><h2>{ar?"إضافة قسم":"Create department"}</h2><form action={createDepartment} className="record-form"><input type="hidden" name="locale" value={locale}/><label className="form-field"><span>{ar?"الاسم بالإنجليزية":"English name"}</span><input className="input" name="name_en" required minLength={2} maxLength={100}/></label><label className="form-field"><span>{ar?"الاسم بالعربية":"Arabic name"}</span><input className="input" name="name_ar" required minLength={2} maxLength={100}/></label><label className="form-field"><span>{ar?"الوصف":"Description"}</span><textarea className="input" name="description" rows={2} maxLength={1000}/></label><button className="button" type="submit">{ar?"إنشاء القسم":"Create department"}</button></form></section>
+  <section className="data-panel"><p className="eyebrow">{ar?"الأقسام المسجلة":"DEPARTMENT DIRECTORY"}</p><h2>{ar?"قائمة الأقسام":"Departments list"}</h2>{error?<p className="form-alert">{ar?"تعذر تحميل الأقسام.":"Could not load departments."}</p>:!rows.length?<p className="muted">{ar?"لا توجد أقسام بعد.":"No departments yet."}</p>:<div className="table-wrap"><table className="data-table"><thead><tr><th>{ar?"القسم":"Department"}</th><th>{ar?"الأعضاء":"Members"}</th><th>{ar?"الحالة":"Status"}</th><th/></tr></thead><tbody>{rows.map(d=><tr key={d.id}><td><strong>{ar?d.name_ar:d.name_en}</strong>{d.description&&<small className="muted">{d.description}</small>}</td><td>{counts.get(d.id)||0}</td><td><span className={"status-chip "+(d.is_active?"status-active":"status-inactive")}>{d.is_active?(ar?"نشط":"Active"):(ar?"متوقف":"Inactive")}</span></td><td><form action={setDepartmentActive}><input type="hidden" name="locale" value={locale}/><input type="hidden" name="department_id" value={d.id}/><input type="hidden" name="active" value={String(!d.is_active)}/><button className="button button-secondary button-small" type="submit">{d.is_active?(ar?"إيقاف":"Deactivate"):(ar?"تفعيل":"Activate")}</button></form></td></tr>)}</tbody></table></div>}</section></div>
+ </>;
+}

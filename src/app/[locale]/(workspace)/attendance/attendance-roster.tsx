@@ -3,13 +3,12 @@
 import { useMemo, useState } from "react";
 import { saveAttendanceRoster } from "./attendance-actions";
 
-type Member = { id: string; first_name: string; last_name: string; member_number: string | null; departmentIds:string[]; teamIds:string[] };
+type Member = { id: string; first_name: string; last_name: string; member_number: string | null; departmentIds:string[] };
 type Activity = {
   id: string;
   title: string;
   startsAt: string;
   departmentId: string | null;
-  teamId: string | null;
   records: { member_id: string; status: string }[];
 };
 type Status = "PRESENT" | "ABSENT" | "LATE" | "EXCUSED" | "LEFT_EARLY" | "UNMARKED";
@@ -40,7 +39,6 @@ export default function AttendanceRoster({
 
   const scopedMembers = useMemo(() => {
     const activity = activities.find((item) => item.id === activityId);
-    if (activity?.teamId) return members.filter((member) => member.teamIds.includes(activity.teamId!));
     if (activity?.departmentId) return members.filter((member) => member.departmentIds.includes(activity.departmentId!));
     return members;
   }, [activityId, activities, members]);
@@ -88,7 +86,7 @@ export default function AttendanceRoster({
           <label className="form-field roster-activity"><span>{ar ? "النشاط" : "Activity"}</span><select className="input" value={activityId} onChange={(event) => { const nextId = event.target.value; setActivityId(nextId); setValues(initialStatuses(activities.find((activity) => activity.id === nextId))); setNotes({}); }}>{activities.map((activity) => <option key={activity.id} value={activity.id}>{activity.title} · {new Date(activity.startsAt).toLocaleDateString(ar ? "ar-EG" : "en-GB", { timeZone: "Africa/Cairo" })}</option>)}</select></label>
           <label className="form-field roster-search"><span>{ar ? "بحث عن عضو" : "Find a member"}</span><input className="input" value={filter} onChange={(event) => setFilter(event.target.value)} placeholder={ar ? "الاسم أو رقم العضوية" : "Name or member number"} /></label>
         </div>
-        {(activities.find((activity)=>activity.id===activityId)?.teamId||activities.find((activity)=>activity.id===activityId)?.departmentId)&&<p className="muted">{ar?"يعرض الكشف أعضاء القسم أو الفريق المرتبط بالنشاط فقط.":"This roster is limited to members assigned to the activity’s department or team."}</p>}
+        {activities.find((activity)=>activity.id===activityId)?.departmentId&&<p className="muted">{ar?"يعرض الكشف أعضاء القسم أو الفريق المرتبط بالنشاط فقط.":"This roster is limited to members assigned to the activity’s department."}</p>}
         <div className="roster-counts">
           <span>{ar ? "حاضر" : "Present"} <strong>{counts.PRESENT}</strong></span>
           <span>{ar ? "غائب" : "Absent"} <strong>{counts.ABSENT}</strong></span>

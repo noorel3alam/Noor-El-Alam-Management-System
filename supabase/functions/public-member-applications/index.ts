@@ -34,12 +34,9 @@ Deno.serve(async (req) => {
     let body: Record<string, unknown>;
     try { body = await req.json(); } catch { return respond({ ok: false, code: "invalid" }, 400); }
     if (body.action !== "options") return respond({ ok: false, code: "invalid" }, 400);
-    const [{ data: departments, error: departmentError }, { data: teams, error: teamError }] = await Promise.all([
-      admin.from("departments").select("id,name_en,name_ar").eq("is_active", true).is("archived_at", null).order("name_en"),
-      admin.from("teams").select("id,department_id,name_en,name_ar").eq("is_active", true).is("archived_at", null).order("name_en"),
-    ]);
-    if (departmentError || teamError) return respond({ ok: false, code: "options_failed" }, 500);
-    return respond({ ok: true, departments: departments || [], teams: teams || [] });
+    const { data: departments, error: departmentError } = await admin.from("departments").select("id,name_en,name_ar").eq("is_active", true).is("archived_at", null).order("name_en");
+    if (departmentError) return respond({ ok: false, code: "options_failed" }, 500);
+    return respond({ ok: true, departments: departments || [] });
   }
 
   if (!contentType.includes("multipart/form-data")) return respond({ ok: false, code: "invalid_content_type" }, 415);
@@ -51,6 +48,8 @@ Deno.serve(async (req) => {
   const phone = normalizePhone(clean(form.get("phone_number")));
   const email = clean(form.get("email")).toLowerCase();
   const jobTitle = clean(form.get("job_title"));
+  const dateOfBirth = clean(form.get("date_of_birth"));
+  const legacyClient = !dateOfBirth && Boolean(clean(form.get("department_id")));
   const nationalId = clean(form.get("national_id"));
   const isStudent = clean(form.get("is_student")) === "true";
   const university = clean(form.get("university"));
@@ -59,12 +58,16 @@ Deno.serve(async (req) => {
   const residenceGovernorate = clean(form.get("residence_governorate"));
   const residenceCity = clean(form.get("residence_city"));
   const residenceAddress = clean(form.get("residence_address"));
-  const departmentId = clean(form.get("department_id"));
-  const teamId = clean(form.get("team_id"));
+  const submittedDepartmentIds = form.getAll("department_ids").filter((value): value is string => typeof value === "string" && value.length > 0);
+  const legacyDepartmentId = clean(form.get("department_id"));
+  const departmentIds = [...new Set(submittedDepartmentIds.length ? submittedDepartmentIds : legacyDepartmentId ? [legacyDepartmentId] : [])];
   const invalidFields: string[] = [];
   if (fullName.length < 2 || fullName.length > 250) invalidFields.push("full_name");
   if (!phonePattern.test(phone)) invalidFields.push("phone_number");
-  if (jobTitle.length < 2 || jobTitle.length > 120) invalidFields.push("job_title");
+  if ((!isStudent && jobTitle.length < 2) || jobTitle.length > 120) invalidFields.push("job_title");
+  if ((!legacyClient && !dateOfBirth) || (dateOfBirth && (!/^\d{4}-\d{2}-\d{2}$/.test(dateOfBirth) || Number.isNaN(Date.parse(dateOfBirth)) || dateOfBirth > new Date().toISOString().slice(0, 10)))) invalidFields.push("date_of_birth");
+  if ((!legacyClient && !residenceAddress) || residenceAddress.length > 500) invalidFields.push("residence_address");
+  if (!departmentIds.length || departmentIds.length > 20) invalidFields.push("department_ids");
   if (email && (email.length > 254 || !emailPattern.test(email))) invalidFields.push("email");
   if (nationalId && (nationalId.length < 5 || nationalId.length > 40)) invalidFields.push("national_id");
   if (isStudent && (!college || college.length > 180)) invalidFields.push("college");
@@ -72,17 +75,11 @@ Deno.serve(async (req) => {
   if (university.length > 180) invalidFields.push("university");
   if (residenceGovernorate.length > 180) invalidFields.push("residence_governorate");
   if (residenceCity.length > 180) invalidFields.push("residence_city");
-  if (residenceAddress.length > 500) invalidFields.push("residence_address");
+
   if (invalidFields.length) return respond({ ok: false, code: "validation", fields: invalidFields }, 400);
 
-  const { data: department } = departmentId
-    ? await admin.from("departments").select("id").eq("id", departmentId).eq("is_active", true).is("archived_at", null).maybeSingle()
-    : { data: null };
-  if (departmentId && !department) return respond({ ok: false, code: "department_invalid" }, 400);
-  if (teamId) {
-    const { data: team } = await admin.from("teams").select("id,department_id").eq("id", teamId).eq("is_active", true).is("archived_at", null).maybeSingle();
-    if (!team || !departmentId || team.department_id !== departmentId) return respond({ ok: false, code: "team_invalid" }, 400);
-  }
+  const { data: validDepartments, error: departmentLookupError } = await admin.from("departments").select("id").in("id", departmentIds).eq("is_active", true).is("archived_at", null);
+  if (departmentLookupError || (validDepartments || []).length !== departmentIds.length) return respond({ ok: false, code: "department_invalid" }, 400);
 
   if (nationalId) {
     const [{ data: existingMemberId }, { data: pendingNationalId }] = await Promise.all([
@@ -131,17 +128,23 @@ Deno.serve(async (req) => {
     preferred_name: preferredName || null,
     phone_number: phone,
     email: email || null,
-    job_title: jobTitle, national_id: nationalId || null, is_student: isStudent,
+    job_title: jobTitle || null, date_of_birth: dateOfBirth || null, national_id: nationalId || null, is_student: isStudent,
     university: isStudent ? university || null : null, college: isStudent ? college || null : null,
     academic_department: isStudent ? academicDepartment || null : null,
     residence_governorate: residenceGovernorate || null, residence_city: residenceCity || null, residence_address: residenceAddress || null,
-    department_id: departmentId || null,
-    team_id: teamId || null,
+    department_id: departmentIds[0] || null,
     profile_photo_path: photoPath,
   }).select("id").single();
   if (error || !application) {
     if (photoPath) await admin.storage.from("member-photos").remove([photoPath]);
     console.error("Public member application insert failed", error);
+    return respond({ ok: false, code: "save_failed" }, 500);
+  }
+  const { error: assignmentError } = await admin.from("member_application_departments").insert(departmentIds.map((department_id) => ({ application_id: application.id, department_id })));
+  if (assignmentError) {
+    await admin.from("member_applications").delete().eq("id", application.id);
+    if (photoPath) await admin.storage.from("member-photos").remove([photoPath]);
+    console.error("Application department assignments failed", assignmentError);
     return respond({ ok: false, code: "save_failed" }, 500);
   }
   return respond({ ok: true, application_id: application.id });

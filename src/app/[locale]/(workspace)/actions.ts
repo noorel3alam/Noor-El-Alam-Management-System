@@ -182,7 +182,7 @@ export async function updateMemberStatus(formData:FormData) {
 
 const importRowSchema=z.object({
  first_name:z.string().trim().min(1).max(100),middle_name:z.string().trim().max(100).optional(),last_name:z.string().trim().min(1).max(100),
- preferred_name:z.string().trim().max(100).optional(),national_id:z.string().trim().max(40).optional(),phone_number:z.string().trim().max(40).optional(),
+ preferred_name:z.string().trim().max(100).optional(),email:z.string().trim().email().max(254).optional(),job_title:z.string().trim().max(120).optional(),national_id:z.string().trim().max(40).optional(),phone_number:z.string().trim().max(40).optional(),
  member_type:z.enum(["PERMANENT","TEMPORARY"]).default("PERMANENT"),status:z.enum(["ACTIVE","INACTIVE","SUSPENDED","FORMER_MEMBER"]).default("ACTIVE"),
  joined_on:z.string().date().optional(),date_of_birth:z.string().date().optional(),notes:z.string().trim().max(4000).optional()
 });

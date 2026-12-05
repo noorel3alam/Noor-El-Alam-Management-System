@@ -35,7 +35,7 @@ export async function reviewMemberApplication(formData:FormData) {
     }).select("id").single();
     if(createError||!member){console.error("Approved member creation failed",createError);redirect("/"+locale+"/members/review?error=create");}
 
-    const rollback=async()=>{await supabase.from("members").delete().eq("id",member.id);};
+    const rollback=async()=>{await supabase.from("members").update({archived_at:new Date().toISOString()}).eq("id",member.id);};
     const {error:phoneError}=await supabase.from("member_phones").insert({
       member_id:member.id,phone_number:application.phone_number,is_primary:true,label:"WhatsApp"
     });

@@ -1,6 +1,6 @@
 "use client";
 
-import {useEffect,useMemo,useState} from "react";
+import {useEffect,useMemo,useState,type FormEvent} from "react";
 
 type Department={id:string;name_en:string;name_ar:string};
 type Team={id:string;department_id:string;name_en:string;name_ar:string};
@@ -28,7 +28,7 @@ export function PublicMemberApplicationForm({locale}:Props){
   return()=>{active=false;};
  },[ar]);
 
- async function submit(event:React.FormEvent<HTMLFormElement>){
+ async function submit(event:FormEvent<HTMLFormElement>){
   event.preventDefault();setError("");setSubmitting(true);
   const formElement=event.currentTarget;
   const form=new FormData(formElement);

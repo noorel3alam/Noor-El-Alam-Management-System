@@ -12,7 +12,7 @@ export default async function MemberDetailPage({params,searchParams}:{params:Pro
  const query=await searchParams;
  const {supabase,profile}=await requireUser(locale);
  const [{data:member,error},{data:phones},{data:history},{data:assignments},{data:departmentOptions},{data:teamAssignments},{data:teamOptions},{data:attendance}] = await Promise.all([
-  supabase.from("members").select("id,member_number,first_name,middle_name,last_name,preferred_name,date_of_birth,national_id,member_type,status,joined_on,left_on,notes,created_at,profile_photo_path").eq("id",memberId).is("archived_at",null).maybeSingle(),
+  supabase.from("members").select("id,member_number,first_name,middle_name,last_name,preferred_name,email,job_title,date_of_birth,national_id,member_type,status,joined_on,left_on,notes,created_at,profile_photo_path").eq("id",memberId).is("archived_at",null).maybeSingle(),
   supabase.from("member_phones").select("id,phone_number,label,is_primary").eq("member_id",memberId).order("is_primary",{ascending:false}),
   supabase.from("member_status_history").select("id,old_status,new_status,reason,changed_at").eq("member_id",memberId).order("changed_at",{ascending:false}).limit(20),
   supabase.from("member_departments").select("department_id").eq("member_id",memberId),
@@ -57,7 +57,7 @@ export default async function MemberDetailPage({params,searchParams}:{params:Pro
      <label className="form-field form-field-wide"><span>{ar?"الاسم بالكامل":"Full name"}</span><input className="input" name="full_name" defaultValue={[member.first_name,member.middle_name,member.last_name].filter(Boolean).join(" ")} required maxLength={100}/></label>
      <label className="form-field"><span>{ar?"الاسم المفضل":"Preferred name"}</span><input className="input" name="preferred_name" defaultValue={member.preferred_name||""} maxLength={100}/></label>
      <label className="form-field"><span>{ar?"رقم العضوية":"Member number"}</span><input className="input" value={member.member_number||"—"} readOnly aria-readonly="true"/><small className="muted">{ar?"رقم تلقائي لا يمكن تعديله.":"Automatically generated and locked."}</small></label>
-     <label className="form-field"><span>{ar?"رقم الهاتف الأساسي":"Primary phone"}</span><input className="input" name="phone_number" type="tel" defaultValue={(phones||[]).find(p=>p.is_primary)?.phone_number||""} maxLength={40}/></label>
+     <label className="form-field"><span>{ar?"البريد الإلكتروني":"Email"}</span><input className="input" name="email" type="email" defaultValue={member.email||""} maxLength={254}/></label>\n     <label className="form-field"><span>{ar?"الوظيفة":"Job title"}</span><input className="input" name="job_title" defaultValue={member.job_title||""} maxLength={120}/></label>\n     <label className="form-field"><span>{ar?"رقم الهاتف الأساسي":"Primary phone"}</span><input className="input" name="phone_number" type="tel" defaultValue={(phones||[]).find(p=>p.is_primary)?.phone_number||""} maxLength={40}/></label>
      <label className="form-field"><span>{ar?"الرقم القومي":"National ID"}</span><input className="input" name="national_id" defaultValue={member.national_id||""} maxLength={40}/></label>
      <label className="form-field"><span>{ar?"نوع العضوية":"Membership type"}</span><select className="input" name="member_type" defaultValue={member.member_type}><option value="PERMANENT">{ar?"دائم":"Permanent"}</option><option value="TEMPORARY">{ar?"مؤقت":"Temporary"}</option></select></label>
      <label className="form-field"><span>{ar?"تاريخ الميلاد":"Date of birth"}</span><input className="input" name="date_of_birth" type="date" defaultValue={member.date_of_birth||""}/></label>
@@ -67,7 +67,7 @@ export default async function MemberDetailPage({params,searchParams}:{params:Pro
    </form></section>
    <section className="data-panel"><h2>{ar?"ملخص العضوية":"Membership overview"}</h2><dl className="detail-list">
     <div><dt>{ar?"الاسم":"Name"}</dt><dd>{name}</dd></div>
-    <div><dt>{ar?"رقم العضوية":"Member number"}</dt><dd>{member.member_number||"—"}</dd></div>
+    <div><dt>{ar?"رقم العضوية":"Member number"}</dt><dd>{member.member_number||"—"}</dd></div>\n    <div><dt>{ar?"الوظيفة":"Job title"}</dt><dd>{member.job_title||"—"}</dd></div>\n    <div><dt>{ar?"البريد الإلكتروني":"Email"}</dt><dd>{member.email||"—"}</dd></div>
     <div><dt>{ar?"تاريخ الميلاد":"Date of birth"}</dt><dd>{member.date_of_birth||"—"}</dd></div>
     <div><dt>{ar?"الرقم القومي":"National ID"}</dt><dd>{member.national_id||"—"}</dd></div>
     <div><dt>{ar?"تاريخ الانضمام":"Joined on"}</dt><dd>{member.joined_on||"—"}</dd></div>

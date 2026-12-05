@@ -3,30 +3,45 @@ import {isLocale} from "@/lib/i18n";
 import {requireUser} from "@/lib/auth";
 import {createMember} from "../actions";
 import {MembersTools} from "./members-tools";
+import {LiveWorkspaceStats} from "@/components/live-workspace-stats";
 
 type Member={id:string;member_number:string|null;first_name:string;middle_name:string|null;last_name:string;preferred_name:string|null;email:string|null;job_title:string|null;is_student:boolean;university:string|null;college:string|null;academic_department:string|null;residence_governorate:string|null;residence_city:string|null;residence_address:string|null;member_type:"PERMANENT"|"TEMPORARY";status:"ACTIVE"|"INACTIVE"|"SUSPENDED"|"FORMER_MEMBER"|"PENDING";joined_on:string|null;date_of_birth:string|null;national_id:string|null;notes:string|null;profile_photo_path:string|null;member_phones:{phone_number:string;is_primary:boolean}[]|null};
 type Department={id:string;name_en:string;name_ar:string};
 
 export default async function MembersPage({params,searchParams}:{params:Promise<{locale:string}>;searchParams:Promise<{q?:string;status?:string;type?:string;department?:string;team?:string;sort?:string;error?:string;created?:string;warning?:string;imported?:string;skipped?:string;importError?:string;archived?:string}>}) {
  const {locale}=await params;if(!isLocale(locale))return null;const query=await searchParams;const {supabase}=await requireUser(locale);const ar=locale==="ar";
- const selectMembers=()=>supabase.from("members").select("id,member_number,first_name,middle_name,last_name,preferred_name,email,job_title,is_student,university,college,academic_department,residence_governorate,residence_city,residence_address,member_type,status,joined_on,date_of_birth,national_id,notes,profile_photo_path,member_phones(phone_number,is_primary)").is("archived_at",null).order("created_at",{ascending:false});
- const [firstPage,departmentResult,assignmentResult,teamResult,teamAssignmentResult]=await Promise.all([
-  selectMembers().range(0,999),
+ const memberFields="id,member_number,first_name,middle_name,last_name,preferred_name,email,job_title,is_student,university,college,academic_department,residence_governorate,residence_city,residence_address,member_type,status,joined_on,date_of_birth,national_id,notes,profile_photo_path,member_phones(phone_number,is_primary)";
+ const selectMembers=()=>supabase.from("members").select(memberFields).is("archived_at",null).order("created_at",{ascending:false});
+ const monthStart=new Date();monthStart.setDate(1);monthStart.setHours(0,0,0,0);const monthStartIso=monthStart.toISOString().slice(0,10);
+ const [firstPage,departmentResult,teamResult,activeCountResult,temporaryCountResult,newThisMonthResult,applicationCountResult,pendingCountResult]=await Promise.all([
+  supabase.from("members").select(memberFields,{count:"exact"}).is("archived_at",null).order("created_at",{ascending:false}).range(0,999),
   supabase.from("departments").select("id,name_en,name_ar").eq("is_active",true).is("archived_at",null).order("name_en"),
-  supabase.from("member_departments").select("member_id,department_id"),
-   supabase.from("teams").select("id,department_id,name_en,name_ar").eq("is_active",true).is("archived_at",null).order("name_en"),
-   supabase.from("member_teams").select("member_id,team_id")
+  supabase.from("teams").select("id,department_id,name_en,name_ar").eq("is_active",true).is("archived_at",null).order("name_en"),
+  supabase.from("members").select("id",{count:"exact",head:true}).is("archived_at",null).eq("status","ACTIVE"),
+  supabase.from("members").select("id",{count:"exact",head:true}).is("archived_at",null).eq("member_type","TEMPORARY"),
+  supabase.from("members").select("id",{count:"exact",head:true}).is("archived_at",null).gte("joined_on",monthStartIso),
+  supabase.from("member_applications").select("id",{count:"exact",head:true}),
+  supabase.from("member_applications").select("id",{count:"exact",head:true}).eq("status","PENDING")
  ]);
  const allRows=[...(firstPage.data||[])];let error=firstPage.error;
- if(!error&&allRows.length===1000){for(let start=1000;start<5000;start+=1000){const nextPage=await selectMembers().range(start,start+999);if(nextPage.error){error=nextPage.error;break;}allRows.push(...(nextPage.data||[]));if((nextPage.data||[]).length<1000)break;}}
+ const estimatedTotal=firstPage.count??allRows.length;
+ const extraStarts=Array.from({length:Math.max(0,Math.min(4,Math.ceil(estimatedTotal/1000)-1))},(_,index)=>(index+1)*1000);
+ const extraPages=await Promise.all(extraStarts.map(start=>selectMembers().range(start,start+999)));
+ for(const page of extraPages){if(page.error){error=error||page.error;continue;}allRows.push(...(page.data||[]));}
  const members=allRows as Member[],departments=(departmentResult.data||[]) as Department[];
+ const memberIds=members.map(member=>member.id);
+ let assignmentRows:{member_id:string;department_id:string}[]=[],teamAssignmentRows:{member_id:string;team_id:string}[]=[];
+ if(memberIds.length){const [assignments,teamAssignments]=await Promise.all([
+  supabase.from("member_departments").select("member_id,department_id").in("member_id",memberIds),
+  supabase.from("member_teams").select("member_id,team_id").in("member_id",memberIds)
+ ]);assignmentRows=(assignments.data||[]) as typeof assignmentRows;teamAssignmentRows=(teamAssignments.data||[]) as typeof teamAssignmentRows;}
  const departmentById=new Map(departments.map(d=>[d.id,d]));
  const teams=teamResult.data||[];
  const teamById=new Map(teams.map(t=>[t.id,t]));
  const teamsByMember=new Map<string,string[]>();
- for(const row of teamAssignmentResult.data||[]){teamsByMember.set(row.member_id,[...(teamsByMember.get(row.member_id)||[]),row.team_id]);}
+ for(const row of teamAssignmentRows){teamsByMember.set(row.member_id,[...(teamsByMember.get(row.member_id)||[]),row.team_id]);}
  const departmentByMember=new Map<string,string[]>();
- for(const row of assignmentResult.data||[]){departmentByMember.set(row.member_id,[...(departmentByMember.get(row.member_id)||[]),row.department_id]);}
+ for(const row of assignmentRows){departmentByMember.set(row.member_id,[...(departmentByMember.get(row.member_id)||[]),row.department_id]);}
  const displayName=(m:Member)=>[m.preferred_name||m.first_name,m.middle_name,m.last_name].filter(Boolean).join(" ");
  // Keep one canonical directory row per name. The database is left untouched.
  // Prefer the oldest assigned member number so links remain stable between visits.
@@ -53,23 +68,17 @@ export default async function MembersPage({params,searchParams}:{params:Promise<
  const collator=new Intl.Collator(ar?"ar":"en",{numeric:true,sensitivity:"base"});
  const filtered=[...filteredRows];
  if(sortFilter)filtered.sort((a,b)=>collator.compare(displayName(a),displayName(b))*(sortFilter==="name_desc"?-1:1));
- const active=directoryMembers.filter(m=>m.status==="ACTIVE").length;
- const inactive=directoryMembers.filter(m=>m.status!=="ACTIVE").length;
- const temporary=directoryMembers.filter(m=>m.member_type==="TEMPORARY").length;
- const monthStart=new Date();monthStart.setDate(1);monthStart.setHours(0,0,0,0);
- const newThisMonth=directoryMembers.filter(m=>m.joined_on&&new Date(m.joined_on+"T00:00:00")>=monthStart).length;
+ const active=activeCountResult.count??directoryMembers.filter(m=>m.status==="ACTIVE").length;
+ const totalMemberCount=firstPage.count??allRows.length;
+ const temporary=temporaryCountResult.count??directoryMembers.filter(m=>m.member_type==="TEMPORARY").length;
+ const newThisMonth=newThisMonthResult.count??directoryMembers.filter(m=>m.joined_on&&m.joined_on>=monthStartIso).length;
  const statusLabel=(s:Member["status"])=>({ACTIVE:ar?"نشط":"Active",INACTIVE:ar?"غير نشط":"Inactive",SUSPENDED:ar?"موقوف":"Suspended",FORMER_MEMBER:ar?"عضو سابق":"Former",PENDING:ar?"قيد المراجعة":"Pending"}[s]);
  const photoPaths=[...new Set(filtered.map(m=>m.profile_photo_path).filter((path):path is string=>Boolean(path)))];
  const {data:photoData}=photoPaths.length?await supabase.storage.from("member-photos").createSignedUrls(photoPaths,3600):{data:[]};
  const photoByPath=new Map((photoData||[]).map(item=>[item.path,item.signedUrl]));
  return <>
- <section className="page-heading"><div><p className="eyebrow">{ar?"إدارة الأفراد":"PEOPLE MANAGEMENT"}</p><h1>{ar?"الأعضاء":"Members"}</h1><p className="page-subtitle">{ar?"مساحة متكاملة لإدارة ملفات الأعضاء والعضويات والفرق وسجل المشاركة.":"A complete workspace for member records, memberships, departments and participation."}</p></div><div className="member-tool-actions"><Link className="button" href={"/"+locale+"/members/review"}>{ar?"مراجعة الطلبات":"Review applications"}</Link><Link className="button button-secondary" href={"/"+locale+"/join-us"} target="_blank" rel="noreferrer">{ar?"فتح استمارة البيانات":"Open public form"} ↗</Link><span className="role-pill">{directoryMembers.length} {ar?"عضو":"members"}</span></div></section>
- <div className="stats-grid members-stats">
-  <article className="stat-card"><small>{ar?"إجمالي الأعضاء":"Total members"}</small><strong>{directoryMembers.length}</strong><span className="muted">{ar?"كل السجلات النشطة":"All non-archived records"}</span></article>
-  <article className="stat-card"><small>{ar?"الأعضاء النشطون":"Active members"}</small><strong>{active}</strong><span className="muted">{ar?"حالة العضوية الحالية":"Current active status"}</span></article>
-  <article className="stat-card"><small>{ar?"أعضاء غير نشطين":"Not currently active"}</small><strong>{inactive}</strong><span className="muted">{ar?"غير نشط أو موقوف أو سابق":"Inactive, suspended or former"}</span></article>
-  <article className="stat-card"><small>{ar?"انضموا هذا الشهر":"Joined this month"}</small><strong>{newThisMonth}</strong><span className="muted">{ar?"حسب تاريخ الانضمام":"Based on join date"}</span></article>
- </div>
+ <section className="page-heading"><div><p className="eyebrow">{ar?"إدارة الأفراد":"PEOPLE MANAGEMENT"}</p><h1>{ar?"الأعضاء":"Members"}</h1><p className="page-subtitle">{ar?"مساحة متكاملة لإدارة ملفات الأعضاء والعضويات والفرق وسجل المشاركة.":"A complete workspace for member records, memberships, departments and participation."}</p></div><div className="member-tool-actions"><Link className="button" href={"/"+locale+"/members/review"}>{ar?"مراجعة الطلبات":"Review applications"}</Link><Link className="button button-secondary" href={"/"+locale+"/join-us"} target="_blank" rel="noreferrer">{ar?"فتح استمارة البيانات":"Open public form"} ↗</Link><span className="role-pill">{totalMemberCount} {ar?"عضو":"members"}</span></div></section>
+ <LiveWorkspaceStats locale={locale} variant="members" initialCounts={{members:totalMemberCount,activeMembers:active,temporaryMembers:temporary,newThisMonth,applications:applicationCountResult.count||0,pendingApplications:pendingCountResult.count||0}}/>
  {query.imported!==undefined&&<p className="success-banner" role="status">{ar?"تم استيراد":"Imported"} {query.imported} {ar?"عضو":"members"}. {query.skipped&&Number(query.skipped)>0?(ar?"تم تخطي":"Skipped")+" "+query.skipped+" "+(ar?"صفاً مكرراً":"duplicate rows"):""}</p>}
  {query.created==="1"&&<p className="success-banner">{ar?"تم إنشاء العضو بنجاح.":"Member created successfully."}{query.warning==="phone"?(ar?" تعذر حفظ رقم الهاتف.":" Phone number could not be saved."):query.warning==="photo"?(ar?" تعذر حفظ الصورة، يمكنك رفعها لاحقاً من ملف العضو.":" Photo upload failed; you can upload it later from the member profile."):null}</p>}
  {query.archived==="1"&&<p className="success-banner">{ar?"تمت أرشفة العضو.":"Member archived."}</p>}

@@ -3,6 +3,7 @@ import {notFound} from "next/navigation";
 import {isLocale} from "@/lib/i18n";
 import {requireUser} from "@/lib/auth";
 import {reviewMemberApplication} from "../review-actions";
+import {LiveWorkspaceStats} from "@/components/live-workspace-stats";
 
 type Application={id:string;full_name:string;preferred_name:string|null;phone_number:string;email:string|null;job_title:string;national_id:string|null;is_student:boolean;university:string|null;college:string|null;academic_department:string|null;residence_governorate:string|null;residence_city:string|null;residence_address:string|null;department_id:string|null;team_id:string|null;profile_photo_path:string|null;submitted_at:string;departments?:{name_en:string;name_ar:string}|null;teams?:{name_en:string;name_ar:string}|null};
 
@@ -10,10 +11,11 @@ export default async function MemberReviewPage({params,searchParams}:{params:Pro
   const {locale}=await params;if(!isLocale(locale))notFound();
   const ar=locale==="ar";const query=await searchParams;
   const {supabase}=await requireUser(locale);
-  const [{data,error},{data:departments},{data:teams}]=await Promise.all([
+  const [{data,error},{data:departments},{data:teams},{count:totalApplications}]=await Promise.all([
     supabase.from("member_applications").select("id,full_name,preferred_name,phone_number,email,job_title,national_id,is_student,university,college,academic_department,residence_governorate,residence_city,residence_address,department_id,team_id,profile_photo_path,submitted_at").eq("status","PENDING").order("submitted_at",{ascending:true}),
     supabase.from("departments").select("id,name_en,name_ar"),
-    supabase.from("teams").select("id,name_en,name_ar")
+    supabase.from("teams").select("id,name_en,name_ar"),
+    supabase.from("member_applications").select("id",{count:"exact",head:true})
   ]);
   const applications=(data||[]) as Application[];
   const departmentById=new Map((departments||[]).map((d:any)=>[d.id,d]));
@@ -24,6 +26,7 @@ export default async function MemberReviewPage({params,searchParams}:{params:Pro
   return <>
     <div className="breadcrumb"><Link href={"/"+locale+"/members"}>{ar?"الأعضاء":"Members"}</Link> / {ar?"طلبات التسجيل":"Submissions"}</div>
     <section className="page-heading"><div><p className="eyebrow">{ar?"مراجعة الاستمارات":"FORM REVIEW"}</p><h1>{ar?"طلبات تجميع البيانات":"Member form submissions"}</h1><p className="page-subtitle">{ar?"البيانات المرسلة من استمارة Join Our Team. عند الموافقة يتحول الطلب إلى سجل عضو حقيقي دون إنشاء حساب دخول.":"Information submitted through Join Our Team. Approval creates a real member record without creating a login account."}</p></div><span className="role-pill">{applications.length} {ar?"طلب معلق":"pending"}</span></section>
+    <LiveWorkspaceStats locale={locale} variant="applications" initialCounts={{members:0,activeMembers:0,applications:totalApplications||0,pendingApplications:applications.length}}/>
     {query.reviewed&&<p className="success-banner" role="status">{query.reviewed==="approve"?(ar?"تمت الموافقة وإضافة البيانات إلى صفحة الأعضاء.":"Application approved and added to Members."):(ar?"تم رفض الطلب.":"Application rejected.")}</p>}
     {query.error&&<p className="form-alert" role="alert">{query.error==="create"?(ar?"تعذر إنشاء سجل العضو.":"Could not create the member record."):(ar?"تعذر تحديث الطلب أو تم التعامل معه مسبقاً.":"Could not update this application, or it has already been reviewed.")}</p>}
     {error?<p className="form-alert">{ar?"تعذر تحميل الطلبات.":"Could not load submissions."}</p>:!applications.length?<section className="data-panel"><p className="muted">{ar?"لا توجد طلبات معلقة حالياً.":"There are no pending submissions."}</p><p><Link className="text-link" href={"/"+locale+"/join-us"}>{ar?"فتح استمارة التسجيل":"Open public form"} ↗</Link></p></section>:<section className="data-panel">

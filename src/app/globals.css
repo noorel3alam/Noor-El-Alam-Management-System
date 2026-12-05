@@ -525,3 +525,15 @@ html[data-has-organization-logo="true"] .brand-mark:not(.brand-logo-image),
 html[data-has-organization-logo="true"] .auth-symbol {
  background-image:var(--organization-logo);background-position:center;background-repeat:no-repeat;background-size:contain;color:transparent;font-size:0;
 }
+
+/* Live operational counters */
+.live-metrics-section{margin:0 0 1.6rem}
+.live-metrics-status{display:flex;justify-content:flex-end;margin:0 0 .55rem}
+.live-indicator{display:inline-flex;align-items:center;gap:.42rem;color:var(--muted);font-size:.65rem;font-weight:700;letter-spacing:.04em}
+.live-indicator i{width:7px;height:7px;border-radius:50%;background:#b9a27d;display:inline-block}
+.live-indicator-on i{background:#47765e;box-shadow:0 0 0 3px color-mix(in srgb,#47765e 14%,transparent)}
+.live-stats-grid .stat-card{min-width:0}
+.live-counter{font-variant-numeric:tabular-nums;transition:opacity .18s ease}
+.live-stats-members{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:900px){.live-stats-members{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.live-stats-members{grid-template-columns:1fr 1fr}.live-stats-members .stat-card{padding:.9rem}}

@@ -44,11 +44,22 @@ Deno.serve(async (req) => {
   const phone = clean(form.get("phone_number"));
   const email = clean(form.get("email")).toLowerCase();
   const jobTitle = clean(form.get("job_title"));
+  const nationalId = clean(form.get("national_id"));
+  const isStudent = clean(form.get("is_student")) === "true";
+  const university = clean(form.get("university"));
+  const college = clean(form.get("college"));
+  const academicDepartment = clean(form.get("academic_department"));
+  const residenceGovernorate = clean(form.get("residence_governorate"));
+  const residenceCity = clean(form.get("residence_city"));
+  const residenceAddress = clean(form.get("residence_address"));
   const departmentId = clean(form.get("department_id"));
   const teamId = clean(form.get("team_id"));
   if (fullName.length < 2 || fullName.length > 250 || !phonePattern.test(phone) ||
       jobTitle.length < 2 || jobTitle.length > 120 ||
-      (email && (email.length > 254 || !emailPattern.test(email)))) {
+      (email && (email.length > 254 || !emailPattern.test(email))) ||
+      (nationalId && (nationalId.length < 5 || nationalId.length > 40)) ||
+      (isStudent && (!college || college.length > 180 || !academicDepartment || academicDepartment.length > 180)) ||
+      [university, residenceGovernorate, residenceCity].some(value => value.length > 180) || residenceAddress.length > 500) {
     return respond({ ok: false, code: "validation" }, 400);
   }
 
@@ -61,6 +72,13 @@ Deno.serve(async (req) => {
     if (!team || !departmentId || team.department_id !== departmentId) return respond({ ok: false, code: "team_invalid" }, 400);
   }
 
+  if (nationalId) {
+    const [{ data: existingMemberId }, { data: pendingNationalId }] = await Promise.all([
+      admin.from("members").select("id").eq("national_id", nationalId).is("archived_at", null).limit(1).maybeSingle(),
+      admin.from("member_applications").select("id").eq("national_id", nationalId).eq("status", "PENDING").limit(1).maybeSingle(),
+    ]);
+    if (existingMemberId || pendingNationalId) return respond({ ok: false, code: "national_id_duplicate" }, 409);
+  }
   const forwardedFor = req.headers.get("x-forwarded-for") || req.headers.get("cf-connecting-ip") || "unknown";
   const ipKey = forwardedFor.split(",")[0].trim().slice(0, 80);
   const now = Date.now();
@@ -101,7 +119,10 @@ Deno.serve(async (req) => {
     preferred_name: preferredName || null,
     phone_number: phone,
     email: email || null,
-    job_title: jobTitle,
+    job_title: jobTitle, national_id: nationalId || null, is_student: isStudent,
+    university: isStudent ? university || null : null, college: isStudent ? college || null : null,
+    academic_department: isStudent ? academicDepartment || null : null,
+    residence_governorate: residenceGovernorate || null, residence_city: residenceCity || null, residence_address: residenceAddress || null,
     department_id: departmentId || null,
     team_id: teamId || null,
     profile_photo_path: photoPath,

@@ -519,3 +519,9 @@ a{ text-underline-offset:3px }
 .status-pending{border-color:color-mix(in srgb,var(--gold) 45%,var(--line));background:var(--gold-soft);color:var(--gold)}
 
 .member-photo-uploader{display:flex;align-items:center;gap:1rem;padding:1rem 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:1.25rem 0}.member-photo-preview{width:88px;height:88px;flex:0 0 88px;border-radius:50%;overflow:hidden;background:var(--surface-muted);display:grid;place-items:center;color:var(--muted);font-size:1.8rem}.member-photo-preview img{width:100%;height:100%;object-fit:cover}.member-photo-copy{min-width:0}.member-photo-copy>strong{display:block}.member-photo-form{display:flex;align-items:center;gap:.75rem;flex-wrap:wrap;margin-top:.5rem}.member-photo-form input{max-width:100%}
+
+/* Organization logo on every branded surface, including public and auth pages. */
+html[data-has-organization-logo="true"] .brand-mark:not(.brand-logo-image),
+html[data-has-organization-logo="true"] .auth-symbol {
+ background-image:var(--organization-logo);background-position:center;background-repeat:no-repeat;background-size:contain;color:transparent;font-size:0;
+}

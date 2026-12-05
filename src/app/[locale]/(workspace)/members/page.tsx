@@ -4,12 +4,12 @@ import {requireUser} from "@/lib/auth";
 import {createMember} from "../actions";
 import {MembersTools} from "./members-tools";
 
-type Member={id:string;member_number:string|null;first_name:string;middle_name:string|null;last_name:string;preferred_name:string|null;email:string|null;job_title:string|null;member_type:"PERMANENT"|"TEMPORARY";status:"ACTIVE"|"INACTIVE"|"SUSPENDED"|"FORMER_MEMBER"|"PENDING";joined_on:string|null;date_of_birth:string|null;national_id:string|null;notes:string|null;profile_photo_path:string|null;member_phones:{phone_number:string;is_primary:boolean}[]|null};
+type Member={id:string;member_number:string|null;first_name:string;middle_name:string|null;last_name:string;preferred_name:string|null;email:string|null;job_title:string|null;is_student:boolean;university:string|null;college:string|null;academic_department:string|null;residence_governorate:string|null;residence_city:string|null;residence_address:string|null;member_type:"PERMANENT"|"TEMPORARY";status:"ACTIVE"|"INACTIVE"|"SUSPENDED"|"FORMER_MEMBER"|"PENDING";joined_on:string|null;date_of_birth:string|null;national_id:string|null;notes:string|null;profile_photo_path:string|null;member_phones:{phone_number:string;is_primary:boolean}[]|null};
 type Department={id:string;name_en:string;name_ar:string};
 
 export default async function MembersPage({params,searchParams}:{params:Promise<{locale:string}>;searchParams:Promise<{q?:string;status?:string;type?:string;department?:string;team?:string;sort?:string;error?:string;created?:string;warning?:string;imported?:string;skipped?:string;importError?:string;archived?:string}>}) {
  const {locale}=await params;if(!isLocale(locale))return null;const query=await searchParams;const {supabase}=await requireUser(locale);const ar=locale==="ar";
- const selectMembers=()=>supabase.from("members").select("id,member_number,first_name,middle_name,last_name,preferred_name,email,job_title,member_type,status,joined_on,date_of_birth,national_id,notes,profile_photo_path,member_phones(phone_number,is_primary)").is("archived_at",null).order("created_at",{ascending:false});
+ const selectMembers=()=>supabase.from("members").select("id,member_number,first_name,middle_name,last_name,preferred_name,email,job_title,is_student,university,college,academic_department,residence_governorate,residence_city,residence_address,member_type,status,joined_on,date_of_birth,national_id,notes,profile_photo_path,member_phones(phone_number,is_primary)").is("archived_at",null).order("created_at",{ascending:false});
  const [firstPage,departmentResult,assignmentResult,teamResult,teamAssignmentResult]=await Promise.all([
   selectMembers().range(0,999),
   supabase.from("departments").select("id,name_en,name_ar").eq("is_active",true).is("archived_at",null).order("name_en"),
@@ -43,7 +43,7 @@ export default async function MembersPage({params,searchParams}:{params:Promise<
  const departmentFilter=departments.some(d=>d.id===query.department)?query.department:"";
  const teamFilter=teams.some(t=>t.id===query.team)?query.team:"";
  const filteredRows=directoryMembers.filter(m=>{
-  const matchesTerm=!term||[m.member_number,m.first_name,m.middle_name,m.last_name,m.preferred_name,m.email,m.job_title,m.national_id,...(m.member_phones||[]).map(p=>p.phone_number)].some(v=>v?.toLocaleLowerCase().includes(term));
+  const matchesTerm=!term||[m.member_number,m.first_name,m.middle_name,m.last_name,m.preferred_name,m.email,m.job_title,m.university,m.college,m.academic_department,m.residence_governorate,m.residence_city,m.residence_address,m.national_id,...(m.member_phones||[]).map(p=>p.phone_number)].some(v=>v?.toLocaleLowerCase().includes(term));
   const matchesStatus=!statusFilter||m.status===statusFilter;
   const matchesType=!typeFilter||m.member_type===typeFilter;
   const matchesDepartment=!departmentFilter||(departmentByMember.get(m.id)||[]).includes(departmentFilter);

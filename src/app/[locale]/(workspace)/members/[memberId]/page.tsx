@@ -12,7 +12,7 @@ export default async function MemberDetailPage({params,searchParams}:{params:Pro
  const query=await searchParams;
  const {supabase,profile}=await requireUser(locale);
  const [{data:member,error},{data:phones},{data:history},{data:assignments},{data:departmentOptions},{data:teamAssignments},{data:teamOptions},{data:attendance}] = await Promise.all([
-  supabase.from("members").select("id,member_number,first_name,middle_name,last_name,preferred_name,email,job_title,date_of_birth,national_id,member_type,status,joined_on,left_on,notes,created_at,profile_photo_path").eq("id",memberId).is("archived_at",null).maybeSingle(),
+  supabase.from("members").select("id,member_number,first_name,middle_name,last_name,preferred_name,email,job_title,date_of_birth,national_id,is_student,university,college,academic_department,residence_governorate,residence_city,residence_address,member_type,status,joined_on,left_on,notes,created_at,profile_photo_path").eq("id",memberId).is("archived_at",null).maybeSingle(),
   supabase.from("member_phones").select("id,phone_number,label,is_primary").eq("member_id",memberId).order("is_primary",{ascending:false}),
   supabase.from("member_status_history").select("id,old_status,new_status,reason,changed_at").eq("member_id",memberId).order("changed_at",{ascending:false}).limit(20),
   supabase.from("member_departments").select("department_id").eq("member_id",memberId),
@@ -59,7 +59,14 @@ export default async function MemberDetailPage({params,searchParams}:{params:Pro
      <label className="form-field"><span>{ar?"رقم العضوية":"Member number"}</span><input className="input" value={member.member_number||"—"} readOnly aria-readonly="true"/><small className="muted">{ar?"رقم تلقائي لا يمكن تعديله.":"Automatically generated and locked."}</small></label>
      <label className="form-field"><span>{ar?"البريد الإلكتروني":"Email"}</span><input className="input" name="email" type="email" defaultValue={member.email||""} maxLength={254}/></label>
      <label className="form-field"><span>{ar?"الوظيفة":"Job title"}</span><input className="input" name="job_title" defaultValue={member.job_title||""} maxLength={120}/></label>
-     <label className="form-field"><span>{ar?"رقم الهاتف الأساسي":"Primary phone"}</span><input className="input" name="phone_number" type="tel" defaultValue={(phones||[]).find(p=>p.is_primary)?.phone_number||""} maxLength={40}/></label>
+     <label className="form-field"><span>{ar?"الحالة الدراسية":"Student status"}</span><select className="input" name="is_student" defaultValue={member.is_student?"true":"false"}><option value="false">{ar?"غير طالب":"Not a student"}</option><option value="true">{ar?"طالب":"Student"}</option></select></label>
+      <label className="form-field"><span>{ar?"الجامعة":"University"}</span><input className="input" name="university" defaultValue={member.university||""} maxLength={180}/></label>
+      <label className="form-field"><span>{ar?"الكلية":"College"}</span><input className="input" name="college" defaultValue={member.college||""} maxLength={180}/></label>
+      <label className="form-field"><span>{ar?"القسم الدراسي":"Academic department"}</span><input className="input" name="academic_department" defaultValue={member.academic_department||""} maxLength={180}/></label>
+      <label className="form-field"><span>{ar?"المحافظة":"Governorate"}</span><input className="input" name="residence_governorate" defaultValue={member.residence_governorate||""} maxLength={180}/></label>
+      <label className="form-field"><span>{ar?"المدينة / المنطقة":"City / Area"}</span><input className="input" name="residence_city" defaultValue={member.residence_city||""} maxLength={180}/></label>
+      <label className="form-field form-field-wide"><span>{ar?"العنوان":"Street address"}</span><textarea className="input" name="residence_address" rows={2} defaultValue={member.residence_address||""} maxLength={500}/></label>
+      <label className="form-field"><span>{ar?"رقم الهاتف الأساسي":"Primary phone"}</span><input className="input" name="phone_number" type="tel" defaultValue={(phones||[]).find(p=>p.is_primary)?.phone_number||""} maxLength={40}/></label>
      <label className="form-field"><span>{ar?"الرقم القومي":"National ID"}</span><input className="input" name="national_id" defaultValue={member.national_id||""} maxLength={40}/></label>
      <label className="form-field"><span>{ar?"نوع العضوية":"Membership type"}</span><select className="input" name="member_type" defaultValue={member.member_type}><option value="PERMANENT">{ar?"دائم":"Permanent"}</option><option value="TEMPORARY">{ar?"مؤقت":"Temporary"}</option></select></label>
      <label className="form-field"><span>{ar?"تاريخ الميلاد":"Date of birth"}</span><input className="input" name="date_of_birth" type="date" defaultValue={member.date_of_birth||""}/></label>
@@ -71,6 +78,9 @@ export default async function MemberDetailPage({params,searchParams}:{params:Pro
     <div><dt>{ar?"الاسم":"Name"}</dt><dd>{name}</dd></div>
     <div><dt>{ar?"رقم العضوية":"Member number"}</dt><dd>{member.member_number||"—"}</dd></div>
     <div><dt>{ar?"الوظيفة":"Job title"}</dt><dd>{member.job_title||"—"}</dd></div>
+    <div><dt>{ar?"طالب":"Student"}</dt><dd>{member.is_student?(ar?"نعم":"Yes"):(ar?"لا":"No")}</dd></div>
+    {member.is_student&&<><div><dt>{ar?"الجامعة":"University"}</dt><dd>{member.university||"—"}</dd></div><div><dt>{ar?"الكلية":"College"}</dt><dd>{member.college||"—"}</dd></div><div><dt>{ar?"القسم الدراسي":"Academic department"}</dt><dd>{member.academic_department||"—"}</dd></div></>}
+    <div><dt>{ar?"السكن":"Residence"}</dt><dd>{[member.residence_governorate,member.residence_city,member.residence_address].filter(Boolean).join(" · ")||"—"}</dd></div>
     <div><dt>{ar?"البريد الإلكتروني":"Email"}</dt><dd>{member.email||"—"}</dd></div>
     <div><dt>{ar?"تاريخ الميلاد":"Date of birth"}</dt><dd>{member.date_of_birth||"—"}</dd></div>
     <div><dt>{ar?"الرقم القومي":"National ID"}</dt><dd>{member.national_id||"—"}</dd></div>

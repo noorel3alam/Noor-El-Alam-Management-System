@@ -13,7 +13,7 @@ export async function reviewMemberApplication(formData:FormData) {
   if(profile.role!=="ADMIN"&&profile.role!=="MODERATOR")redirect("/"+locale+"/access-denied");
 
   const {data:application,error:readError}=await supabase.from("member_applications")
-    .select("id,full_name,preferred_name,phone_number,email,job_title,department_id,team_id,profile_photo_path,status")
+    .select("id,full_name,preferred_name,phone_number,email,job_title,national_id,is_student,university,college,academic_department,residence_governorate,residence_city,residence_address,department_id,team_id,profile_photo_path,status")
     .eq("id",applicationId).maybeSingle();
   if(readError||!application||application.status!=="PENDING")redirect("/"+locale+"/members/review?error=stale");
 
@@ -41,7 +41,9 @@ export async function reviewMemberApplication(formData:FormData) {
     const {data:member,error:createError}=await supabase.from("members").insert({
       first_name:firstName,middle_name:null,last_name:lastName,
       preferred_name:application.preferred_name,
-      email:application.email,job_title:application.job_title,
+      email:application.email,job_title:application.job_title,national_id:application.national_id,
+      is_student:application.is_student,university:application.university,college:application.college,academic_department:application.academic_department,
+      residence_governorate:application.residence_governorate,residence_city:application.residence_city,residence_address:application.residence_address,
       profile_photo_path:application.profile_photo_path,
       member_type:"TEMPORARY",status:"ACTIVE",joined_on:new Date().toISOString().slice(0,10)
     }).select("id").single();

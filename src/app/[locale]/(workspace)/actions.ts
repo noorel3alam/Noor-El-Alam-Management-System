@@ -23,6 +23,8 @@ const memberSchema=z.object({
  member_number:z.string().trim().max(40).optional(),
  full_name:z.string().trim().min(1).max(100),
  preferred_name:z.string().trim().max(100).optional(),
+ email:z.union([z.string().trim().email().max(254),z.literal("")]).optional(),
+ job_title:z.string().trim().max(120).optional(),
  date_of_birth:z.string().optional(),
  national_id:z.string().trim().max(40).optional(),
  member_type:z.enum(["PERMANENT","TEMPORARY"]),
@@ -46,7 +48,7 @@ export async function createMember(formData:FormData) {
  }
  const {data,error}=await supabase.from("members").insert({
   first_name:firstName,middle_name:null,last_name:lastName,
-  preferred_name:clean(input.preferred_name),date_of_birth:clean(input.date_of_birth),national_id:clean(input.national_id),
+  preferred_name:clean(input.preferred_name),email:clean(input.email),job_title:clean(input.job_title),date_of_birth:clean(input.date_of_birth),national_id:clean(input.national_id),
   member_type:input.member_type,status:input.status,joined_on:clean(input.joined_on),notes:clean(input.notes)
  }).select("id").single();
  if(error||!data){console.error("Member creation failed.",error);redirect("/"+locale+"/members?error=save");}
@@ -88,7 +90,7 @@ export async function updateMember(formData:FormData) {
  }
  const {error}=await supabase.from("members").update({
   first_name:firstName,middle_name:null,last_name:lastName,
-  preferred_name:clean(input.preferred_name),date_of_birth:clean(input.date_of_birth),national_id:clean(input.national_id),
+  preferred_name:clean(input.preferred_name),email:clean(input.email),job_title:clean(input.job_title),date_of_birth:clean(input.date_of_birth),national_id:clean(input.national_id),
   member_type:input.member_type,joined_on:clean(input.joined_on),notes:clean(input.notes),updated_at:new Date().toISOString()
  }).eq("id",memberId).is("archived_at",null);
  if(error){console.error("Member update failed.",error);redirect("/"+locale+"/members/"+memberId+"?error=save");}

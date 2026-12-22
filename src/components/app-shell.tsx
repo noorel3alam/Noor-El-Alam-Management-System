@@ -63,7 +63,7 @@ export function AppShell({locale,name,role,logoUrl,children}:Props){
   </aside>
   <div className="main-column">
    <header className="app-topbar"><div className="topbar-leading"><button className="mobile-menu-toggle" type="button" aria-label={menuOpen?t.close:t.menu} aria-expanded={menuOpen} onClick={()=>setMenuOpen(v=>!v)}><span/><span/><span/></button><div className="topbar-context"><span className="eyebrow">{t.workspaceLabel}</span><span className="topbar-divider">/</span><span>{currentLabel}</span></div></div>
-    <div className="topbar-actions"><span className="theme-indicator"><span aria-hidden="true">◐</span>{t.theme}</span><Link className="language-switch" href={localizedPath} hrefLang={otherLocale} aria-label={t.language}>{locale==="ar"?"EN":"عربي"}</Link></div>
+    <div className="topbar-actions"><Link className="topbar-profile" href={"/"+locale+"/profile"}><span className="topbar-avatar">{(name.trim()[0]||"N").toLocaleUpperCase(locale)}</span><span className="topbar-profile-copy"><strong>{name}</strong><small>{role==="ADMIN"?t.admin:t.moderator}</small></span></Link><Link className="language-switch" href={localizedPath} hrefLang={otherLocale} aria-label={t.language}>{locale==="ar"?"EN":"عربي"}</Link></div>
    </header>
    <main className="content-area">{children}</main>
    <footer className="app-footer"><span>NOOR EL ALAM</span><span>© {new Date().getFullYear()}</span></footer>

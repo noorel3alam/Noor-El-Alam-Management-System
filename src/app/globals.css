@@ -709,3 +709,89 @@ h1,h2,h3,h4,.page-heading h1,.welcome-copy h2,.auth-story-content h1,.auth-card 
 }
 @media(max-width:360px){.content-area{padding-inline:12px}.app-topbar{padding-inline:12px}.topbar-context{font-size:.68rem}}
 @media(prefers-reduced-motion:reduce){.sidebar,.content-area,.page-heading{animation:none!important;transition:none!important}}
+
+
+/* Frosted glass layer — restrained glassmorphism for the workspace */
+:root{
+ --glass-bg:rgba(24,29,36,.68);
+ --glass-bg-strong:rgba(19,23,29,.84);
+ --glass-edge:rgba(255,255,255,.13);
+ --glass-highlight:rgba(255,255,255,.07);
+ --glass-blur:18px;
+}
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+ .sidebar{
+  background:linear-gradient(160deg,rgba(26,32,40,.78),rgba(13,17,22,.84))!important;
+  -webkit-backdrop-filter:saturate(145%) blur(var(--glass-blur));
+  backdrop-filter:saturate(145%) blur(var(--glass-blur));
+  border-inline-end:1px solid var(--glass-edge);
+  box-shadow:8px 0 36px rgba(0,0,0,.16);
+ }
+ .app-topbar{
+  position:sticky;top:0;z-index:25;
+  background:rgba(17,21,27,.72);
+  -webkit-backdrop-filter:saturate(160%) blur(22px);
+  backdrop-filter:saturate(160%) blur(22px);
+  border-bottom:1px solid var(--glass-edge);
+  box-shadow:0 8px 28px rgba(0,0,0,.12);
+ }
+ .data-panel,.profile-panel,.panel{
+  background:linear-gradient(145deg,rgba(30,36,44,.76),rgba(18,22,28,.72));
+  -webkit-backdrop-filter:blur(16px) saturate(135%);
+  backdrop-filter:blur(16px) saturate(135%);
+  border:1px solid var(--glass-edge);
+  box-shadow:0 14px 42px rgba(0,0,0,.14),inset 0 1px 0 var(--glass-highlight)!important;
+ }
+ .stat-card,.foundation-card{
+  background:linear-gradient(145deg,rgba(35,41,49,.68),rgba(22,27,34,.64));
+  -webkit-backdrop-filter:blur(13px) saturate(135%);
+  backdrop-filter:blur(13px) saturate(135%);
+  border:1px solid rgba(255,255,255,.12);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.055);
+ }
+ .welcome-panel{
+  background:linear-gradient(120deg,rgba(34,41,49,.92),rgba(20,26,33,.78))!important;
+  -webkit-backdrop-filter:blur(16px);
+  backdrop-filter:blur(16px);
+  border:1px solid rgba(255,255,255,.14);
+  box-shadow:0 18px 48px rgba(0,0,0,.2)!important;
+ }
+ .topbar-select,.language-switch,.theme-indicator{
+  background:rgba(255,255,255,.055);
+  border-color:rgba(255,255,255,.14);
+  -webkit-backdrop-filter:blur(12px);
+  backdrop-filter:blur(12px);
+ }
+ .nav-link.active{
+  background:linear-gradient(105deg,rgba(198,166,107,.22),rgba(198,166,107,.09));
+  border-color:rgba(218,190,143,.28);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.07),inset 3px 0 0 var(--gold);
+ }
+ [dir=rtl] .nav-link.active{box-shadow:inset 0 1px 0 rgba(255,255,255,.07),inset -3px 0 0 var(--gold)}
+ .input,.topbar-select,.language-switch{
+  background:rgba(9,13,18,.56)!important;
+  border-color:rgba(255,255,255,.14);
+ }
+ .auth-card,.auth-symbol{
+  -webkit-backdrop-filter:blur(12px);
+  backdrop-filter:blur(12px);
+ }
+}
+@media(max-width:760px){
+ .sidebar{
+  background:linear-gradient(155deg,rgba(27,34,42,.94),rgba(12,17,22,.96))!important;
+  -webkit-backdrop-filter:saturate(150%) blur(24px);
+  backdrop-filter:saturate(150%) blur(24px);
+  border-inline-end:1px solid rgba(255,255,255,.16);
+  box-shadow:16px 0 52px rgba(0,0,0,.34);
+ }
+ .app-topbar{z-index:25;background:rgba(17,21,27,.78)}
+}
+@media(prefers-reduced-transparency:reduce){
+ .sidebar,.app-topbar,.data-panel,.profile-panel,.panel,.stat-card,.foundation-card,.welcome-panel{
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+ }
+ .sidebar{background:#11161c!important}
+ .app-topbar{background:#111419!important}
+ .data-panel,.profile-panel,.panel,.stat-card,.foundation-card{background:#171c23!important}
+}

@@ -795,3 +795,98 @@ h1,h2,h3,h4,.page-heading h1,.welcome-copy h2,.auth-story-content h1,.auth-card 
  .app-topbar{background:#111419!important}
  .data-panel,.profile-panel,.panel,.stat-card,.foundation-card{background:#171c23!important}
 }
+
+
+/* Glassmorphism refinement — quieter surfaces, clearer hierarchy, less blur */
+:root{
+ --glass-line:rgba(255,255,255,.105);
+ --glass-fill:rgba(255,255,255,.035);
+ --glass-fill-raised:rgba(255,255,255,.055);
+ --glass-shadow:0 18px 48px rgba(0,0,0,.16);
+}
+html,body{background:#0b0e12!important}
+.app-frame{
+ background:
+  linear-gradient(115deg,rgba(198,166,107,.035),transparent 34%),
+  linear-gradient(180deg,#0d1116 0%,#0a0d11 100%);
+}
+.main-column{background:transparent}
+.sidebar{
+ background:linear-gradient(180deg,rgba(24,30,38,.78),rgba(13,17,23,.82))!important;
+ -webkit-backdrop-filter:blur(24px) saturate(140%);
+ backdrop-filter:blur(24px) saturate(140%);
+ border-inline-end:1px solid var(--glass-line);
+ box-shadow:8px 0 34px rgba(0,0,0,.12);
+}
+.app-topbar{
+ position:sticky;top:0;z-index:25;
+ background:rgba(15,19,25,.68);
+ -webkit-backdrop-filter:blur(26px) saturate(155%);
+ backdrop-filter:blur(26px) saturate(155%);
+ border-bottom:1px solid var(--glass-line);
+ box-shadow:0 8px 28px rgba(0,0,0,.10);
+}
+.content-area{position:relative}
+.data-panel,.profile-panel,.panel{
+ background:linear-gradient(145deg,rgba(30,37,46,.62),rgba(19,24,31,.54))!important;
+ border:1px solid rgba(255,255,255,.105)!important;
+ border-radius:12px;
+ box-shadow:0 12px 36px rgba(0,0,0,.11),inset 0 1px 0 rgba(255,255,255,.055)!important;
+ -webkit-backdrop-filter:blur(10px) saturate(125%);
+ backdrop-filter:blur(10px) saturate(125%);
+}
+.stat-card,.foundation-card{
+ background:linear-gradient(145deg,rgba(35,42,51,.56),rgba(21,27,34,.48))!important;
+ border:1px solid rgba(255,255,255,.095)!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.055)!important;
+}
+.stat-card{border-inline-start:1px solid rgba(198,166,107,.42)!important}
+.foundation-card{transition:background .18s ease,border-color .18s ease}
+.foundation-card:hover{
+ background:linear-gradient(145deg,rgba(43,50,59,.68),rgba(24,30,37,.6))!important;
+ border-color:rgba(255,255,255,.16)!important;
+}
+.welcome-panel{
+ background:linear-gradient(112deg,rgba(38,46,56,.86),rgba(20,26,34,.72))!important;
+ border:1px solid rgba(255,255,255,.13)!important;
+ border-inline-start:2px solid rgba(198,166,107,.8);
+ box-shadow:0 18px 44px rgba(0,0,0,.17),inset 0 1px 0 rgba(255,255,255,.07)!important;
+}
+.nav-link{transition:background .16s ease,border-color .16s ease,color .16s ease}
+.nav-link.active{
+ background:linear-gradient(100deg,rgba(198,166,107,.17),rgba(198,166,107,.065))!important;
+ border-color:rgba(218,190,143,.2)!important;
+ box-shadow:inset 2px 0 0 var(--gold)!important;
+}
+[dir=rtl] .nav-link.active{box-shadow:inset -2px 0 0 var(--gold)!important}
+.topbar-select,.language-switch,.theme-indicator{
+ background:rgba(255,255,255,.045)!important;
+ border:1px solid rgba(255,255,255,.12)!important;
+ border-radius:8px;
+}
+.input{
+ background:rgba(7,11,16,.46)!important;
+ border-color:rgba(255,255,255,.13)!important;
+ box-shadow:inset 0 1px 2px rgba(0,0,0,.12);
+}
+.data-table th{background:rgba(255,255,255,.035)!important}
+.data-table tbody tr:hover{background:rgba(255,255,255,.035)!important}
+.status-chip{backdrop-filter:blur(8px)}
+@media(max-width:760px){
+ .sidebar{
+  background:linear-gradient(160deg,rgba(25,32,41,.94),rgba(11,16,22,.96))!important;
+  -webkit-backdrop-filter:blur(28px) saturate(145%);
+  backdrop-filter:blur(28px) saturate(145%);
+ }
+ .app-topbar{background:rgba(15,19,25,.76)}
+ .data-panel,.profile-panel,.panel{-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+}
+@media(prefers-reduced-transparency:reduce){
+ .sidebar,.app-topbar,.data-panel,.profile-panel,.panel,.stat-card,.foundation-card,.welcome-panel{
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+ }
+ .sidebar{background:#111821!important}
+ .app-topbar{background:#11161d!important}
+ .data-panel,.profile-panel,.panel,.stat-card,.foundation-card{background:#171e27!important}
+}
+@media(prefers-reduced-motion:reduce){.foundation-card{transition:none}}

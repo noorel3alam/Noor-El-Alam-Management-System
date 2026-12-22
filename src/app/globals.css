@@ -271,3 +271,30 @@ body{background:linear-gradient(135deg,#f5f6f8 0%,#eef0f4 100%)!important}
 @media(prefers-reduced-motion:reduce){.nav-link,.dashboard-quick-links a,.sidebar{transition:none!important}}
 @media(prefers-reduced-transparency:reduce){.app-topbar{backdrop-filter:none!important;background:#fff!important}}
 @media print{.sidebar,.app-topbar,.app-footer{display:none!important}.app-frame{display:block}.content-area{width:100%;padding:0}}
+
+/* Header and surface finishing details */
+.topbar-profile{display:flex;align-items:center;gap:10px;min-width:0;padding:4px 12px 4px 5px;border:1px solid #e8eaee;border-radius:11px;background:#fff;transition:border-color .18s,background .18s}
+.topbar-profile:hover{border-color:#d6c4a6;background:#fffdfa}
+.topbar-avatar{display:grid;place-items:center;width:32px;height:32px;flex:0 0 32px;border-radius:9px;background:#f1e9dc;color:#8d6a3d;font-size:.78rem;font-weight:800}
+.topbar-profile-copy{display:grid;gap:2px;min-width:0;text-align:start}
+.topbar-profile-copy strong{max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#394351;font-size:.7rem;font-weight:700}
+.topbar-profile-copy small{color:#939ba6;font-size:.61rem}
+.language-switch{min-width:42px;font-weight:750}
+.data-panel,.profile-panel,.panel,.stat-card,.foundation-card{transition:border-color .18s ease,box-shadow .18s ease}
+.data-panel:hover,.profile-panel:hover,.panel:hover{border-color:#dfe3e9!important;box-shadow:0 8px 25px rgba(30,38,50,.06)!important}
+.page-heading .role-pill{margin-bottom:3px}
+.record-form{max-width:100%}
+.form-grid{column-gap:18px;row-gap:4px}
+.form-field>span{font-size:.77rem}
+.data-table th:first-child,.data-table td:first-child{padding-inline-start:16px}
+.data-table tbody tr:last-child td{border-bottom:0}
+.member-tool-actions{gap:9px}
+.member-tool-actions .button,.member-tool-actions .button-secondary{min-height:38px}
+.empty-state{border:1px dashed #e2e6eb;border-radius:11px;background:#fafbfc}
+.success-banner,.form-alert{border-radius:9px}
+@media(max-width:760px){
+ .topbar-profile{padding:3px;border:0;background:transparent}
+ .topbar-profile-copy{display:none}
+ .topbar-avatar{width:34px;height:34px}
+ .topbar-actions{gap:7px}
+}

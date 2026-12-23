@@ -47,6 +47,9 @@ Deno.serve(async(req)=>{
      displayName.length<2||displayName.length>100||password.length<12||new TextEncoder().encode(password).length>72||
      !(requestedRole==="ADMIN"||requestedRole==="MODERATOR"))return respond({ok:false,code:"invalid"},400);
   if(actorRole!=="ADMIN")return respond({ok:false,code:"forbidden"},403);
+  const {data:existingUsername,error:usernameLookupError}=await admin.from("system_users").select("id").eq("username",username).maybeSingle();
+  if(usernameLookupError)return respond({ok:false,code:"lookup_failed"},500);
+  if(existingUsername)return respond({ok:false,code:"username_taken"},409);
   const {data:roleRow,error:roleError}=await admin.from("roles").select("id").eq("code",requestedRole).single();
   if(roleError||!roleRow)return respond({ok:false,code:"role_missing"},500);
 

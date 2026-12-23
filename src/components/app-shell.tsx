@@ -30,7 +30,8 @@ export function AppShell({locale,name,role,logoUrl,children}:Props){
  const t=copy[locale],pathname=usePathname(),[menuOpen,setMenuOpen]=useState(false);
  const signOutAction=signOut.bind(null,locale),otherLocale=locale==="ar"?"en":"ar",localizedPath=pathname.replace(/^\/(en|ar)(?=\/|$)/,"/"+otherLocale);
  useEffect(()=>{document.documentElement.dataset.theme="light";document.documentElement.style.colorScheme="light"},[]);
- useEffect(()=>{if(!menuOpen)return;const close=(e:KeyboardEvent)=>{if(e.key==="Escape")setMenuOpen(false)};window.addEventListener("keydown",close);return()=>window.removeEventListener("keydown",close)},[menuOpen]);
+ useEffect(()=>{setMenuOpen(false)},[pathname]);
+ useEffect(()=>{if(!menuOpen)return;const close=(e:KeyboardEvent)=>{if(e.key==="Escape")setMenuOpen(false)};const previousOverflow=document.body.style.overflow;document.body.style.overflow="hidden";window.addEventListener("keydown",close);return()=>{document.body.style.overflow=previousOverflow;window.removeEventListener("keydown",close)}},[menuOpen]);
  const active=(path:string)=>pathname===("/"+locale+path)||pathname.startsWith("/"+locale+path+"/");
  const groups:{label:string;items:{label:string;path?:string;icon:IconName}[]}[]=[
   {label:t.workspace,items:[{label:t.overview,path:"/dashboard",icon:"overview"}]},
@@ -49,7 +50,7 @@ export function AppShell({locale,name,role,logoUrl,children}:Props){
    </Link>
    <nav className="side-nav" aria-label={t.workspace}>
     {groups.map(group=><section className="nav-group" key={group.label}><div className="nav-group-label">{group.label}</div>{group.items.map(item=>item.path?
-     <Link key={item.label} title={item.label} aria-label={item.label} className={active(item.path)?"nav-link active":"nav-link"} href={"/"+locale+item.path} onClick={()=>setMenuOpen(false)}><NavIcon name={item.icon}/><span>{item.label}</span>{active(item.path)&&<span className="nav-active-dot"/>}</Link>:
+     <Link key={item.label} title={item.label} aria-label={item.label} aria-current={active(item.path)?"page":undefined} className={active(item.path)?"nav-link active":"nav-link"} href={"/"+locale+item.path} onClick={()=>setMenuOpen(false)}><NavIcon name={item.icon}/><span>{item.label}</span>{active(item.path)&&<span className="nav-active-dot"/>}</Link>:
      <div key={item.label} title={item.label+" — "+t.coming} aria-label={item.label+" — "+t.coming} className="nav-link nav-link-disabled" aria-disabled="true"><NavIcon name={item.icon}/><span>{item.label}</span><span className="nav-coming">{t.coming}</span></div>)}</section>)}
     <section className="nav-group nav-account-group"><div className="nav-group-label">{t.account}</div>
      <Link title={t.settings} aria-label={t.settings} className={active("/settings")?"nav-link active":"nav-link"} href={"/"+locale+"/settings"} onClick={()=>setMenuOpen(false)}><NavIcon name="settings"/><span>{t.settings}</span></Link>
@@ -62,8 +63,8 @@ export function AppShell({locale,name,role,logoUrl,children}:Props){
    </div>
   </aside>
   <div className="main-column">
-   <header className="app-topbar"><div className="topbar-leading"><button className="mobile-menu-toggle" type="button" aria-label={menuOpen?t.close:t.menu} aria-expanded={menuOpen} onClick={()=>setMenuOpen(v=>!v)}><span/><span/><span/></button><div className="topbar-context"><span className="eyebrow">{t.workspaceLabel}</span><span className="topbar-divider">/</span><span>{currentLabel}</span></div></div>
-    <div className="topbar-actions"><Link className="topbar-profile" href={"/"+locale+"/profile"}><span className="topbar-avatar">{(name.trim()[0]||"N").toLocaleUpperCase(locale)}</span><span className="topbar-profile-copy"><strong>{name}</strong><small>{role==="ADMIN"?t.admin:t.moderator}</small></span></Link><Link className="language-switch" href={localizedPath} hrefLang={otherLocale} aria-label={t.language}>{locale==="ar"?"EN":"عربي"}</Link></div>
+   <header className="app-topbar"><div className="topbar-leading"><button className="mobile-menu-toggle" type="button" aria-label={menuOpen?t.close:t.menu} aria-expanded={menuOpen} aria-controls="workspace-navigation" onClick={()=>setMenuOpen(v=>!v)}><span/><span/><span/></button><div className="topbar-context"><span className="eyebrow">{t.workspaceLabel}</span><span className="topbar-divider">/</span><span>{currentLabel}</span></div></div>
+    <div className="topbar-actions"><Link className="topbar-profile" href={"/"+locale+"/profile"} onClick={()=>setMenuOpen(false)}><span className="topbar-avatar">{(name.trim()[0]||"N").toLocaleUpperCase(locale)}</span><span className="topbar-profile-copy"><strong>{name}</strong><small>{role==="ADMIN"?t.admin:t.moderator}</small></span></Link><Link className="language-switch" onClick={()=>setMenuOpen(false)} href={localizedPath} hrefLang={otherLocale} aria-label={t.language}>{locale==="ar"?"EN":"عربي"}</Link></div>
    </header>
    <main className="content-area">{children}</main>
    <footer className="app-footer"><span>NOOR EL ALAM</span><span>© {new Date().getFullYear()}</span></footer>

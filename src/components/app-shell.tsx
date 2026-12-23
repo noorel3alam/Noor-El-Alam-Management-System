@@ -43,7 +43,8 @@ export function AppShell({locale,name,role,logoUrl,children}:Props){
  const currentLabel=active("/settings")?t.settings:active("/profile")?t.profile:(groups.flatMap(g=>g.items).find(i=>i.path&&active(i.path))?.label||t.overview);
  return <div className="app-frame">
   {menuOpen&&<button className="sidebar-backdrop" type="button" aria-label={t.close} onClick={()=>setMenuOpen(false)}/>}
-  <aside className={menuOpen?"sidebar sidebar-open":"sidebar"}>
+  <aside id="workspace-navigation" className={menuOpen?"sidebar sidebar-open":"sidebar"}>
+   <div className="sidebar-mobile-heading"><span>{t.workspace}</span><button type="button" className="sidebar-close-button" aria-label={t.close} onClick={()=>setMenuOpen(false)}><span aria-hidden="true">×</span></button></div>
    <Link href={"/"+locale+"/dashboard"} className="brand-lockup" aria-label="Noor El Alam home" onClick={()=>setMenuOpen(false)}>
     {logoUrl?<img className="brand-mark brand-logo-image" src={logoUrl} alt=""/>:<span className="brand-mark" aria-hidden="true">ن</span>}
     <span className="brand-copy"><strong>{locale==="ar"?"نور العالم":"NOOR EL ALAM"}</strong><small>{t.brand}</small></span>

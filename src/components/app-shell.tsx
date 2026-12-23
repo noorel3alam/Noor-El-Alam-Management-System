@@ -49,11 +49,11 @@ export function AppShell({locale,name,role,logoUrl,children}:Props){
    </Link>
    <nav className="side-nav" aria-label={t.workspace}>
     {groups.map(group=><section className="nav-group" key={group.label}><div className="nav-group-label">{group.label}</div>{group.items.map(item=>item.path?
-     <Link key={item.label} className={active(item.path)?"nav-link active":"nav-link"} href={"/"+locale+item.path} onClick={()=>setMenuOpen(false)}><NavIcon name={item.icon}/><span>{item.label}</span>{active(item.path)&&<span className="nav-active-dot"/>}</Link>:
-     <div key={item.label} className="nav-link nav-link-disabled" aria-disabled="true"><NavIcon name={item.icon}/><span>{item.label}</span><span className="nav-coming">{t.coming}</span></div>)}</section>)}
+     <Link key={item.label} title={item.label} aria-label={item.label} className={active(item.path)?"nav-link active":"nav-link"} href={"/"+locale+item.path} onClick={()=>setMenuOpen(false)}><NavIcon name={item.icon}/><span>{item.label}</span>{active(item.path)&&<span className="nav-active-dot"/>}</Link>:
+     <div key={item.label} title={item.label+" — "+t.coming} aria-label={item.label+" — "+t.coming} className="nav-link nav-link-disabled" aria-disabled="true"><NavIcon name={item.icon}/><span>{item.label}</span><span className="nav-coming">{t.coming}</span></div>)}</section>)}
     <section className="nav-group nav-account-group"><div className="nav-group-label">{t.account}</div>
-     <Link className={active("/settings")?"nav-link active":"nav-link"} href={"/"+locale+"/settings"} onClick={()=>setMenuOpen(false)}><NavIcon name="settings"/><span>{t.settings}</span></Link>
-     <Link className={active("/profile")?"nav-link active":"nav-link"} href={"/"+locale+"/profile"} onClick={()=>setMenuOpen(false)}><NavIcon name="profile"/><span>{t.profile}</span></Link>
+     <Link title={t.settings} aria-label={t.settings} className={active("/settings")?"nav-link active":"nav-link"} href={"/"+locale+"/settings"} onClick={()=>setMenuOpen(false)}><NavIcon name="settings"/><span>{t.settings}</span></Link>
+     <Link title={t.profile} aria-label={t.profile} className={active("/profile")?"nav-link active":"nav-link"} href={"/"+locale+"/profile"} onClick={()=>setMenuOpen(false)}><NavIcon name="profile"/><span>{t.profile}</span></Link>
     </section>
    </nav>
    <div className="sidebar-footer"><div className="sidebar-footer-note"><span className="footer-status-dot"/>{t.workspaceLabel}</div>

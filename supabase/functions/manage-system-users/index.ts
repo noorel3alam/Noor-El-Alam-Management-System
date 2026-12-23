@@ -31,6 +31,7 @@ Deno.serve(async(req)=>{
   if(error)console.error("Account audit event could not be saved",error);
  };
  if(action==="list"){
+  if(actorRole!=="ADMIN")return respond({ok:false,code:"forbidden"},403);
   const {data:users,error}=await admin.from("system_users").select("id,email,display_name,is_active,created_at,user_roles!user_roles_user_id_fkey(role:roles(code))").order("created_at",{ascending:false});
   if(error)return respond({ok:false,code:"list_failed"},500);
   return respond({ok:true,users:users||[]});
@@ -40,7 +41,7 @@ Deno.serve(async(req)=>{
   const displayName=typeof input.display_name==="string"?input.display_name.trim():"";
   const requestedRole=input.role;
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>254||displayName.length<2||displayName.length>100||!(requestedRole==="ADMIN"||requestedRole==="MODERATOR"))return respond({ok:false,code:"invalid"},400);
-  if(actorRole!=="ADMIN"&&requestedRole!=="MODERATOR")return respond({ok:false,code:"forbidden"},403);
+  if(actorRole!=="ADMIN")return respond({ok:false,code:"forbidden"},403);
   const {data:roleRow,error:roleError}=await admin.from("roles").select("id").eq("code",requestedRole).single();
   if(roleError||!roleRow)return respond({ok:false,code:"role_missing"},500);
   const {data:inviteData,error:inviteError}=await admin.auth.admin.inviteUserByEmail(email,{data:{display_name:displayName}});

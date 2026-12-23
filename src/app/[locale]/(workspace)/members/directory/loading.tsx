@@ -1,0 +1,1 @@
+export default function DirectoryLoading(){return <main className="workspace-loading" aria-busy="true"><div className="loading-line loading-line-short"/><div className="loading-line loading-line-title"/><div className="loading-table">{Array.from({length:7},(_,i)=><span key={i}/>)}</div><span className="sr-only">Loading member directory…</span></main>;}

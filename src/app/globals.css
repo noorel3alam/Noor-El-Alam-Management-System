@@ -1039,6 +1039,9 @@ button,a,input,select,textarea{-webkit-tap-highlight-color:transparent}
 /* Fixed, expanded desktop navigation */
 @media (min-width:901px){
   .app-frame{
+    width:100%!important;
+    min-height:100vh!important;
+    margin:0!important;
     display:grid!important;
     grid-template-columns:280px minmax(0,1fr)!important;
     align-items:stretch!important;

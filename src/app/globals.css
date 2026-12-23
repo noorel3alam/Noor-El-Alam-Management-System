@@ -949,3 +949,19 @@ body{
 @media(prefers-reduced-motion:reduce){
  .nav-link,.sidebar,.button{transition:none!important;transform:none!important}
 }
+
+/* Floating paper outlines live on the blue canvas, outside the app window. */
+body{position:relative}
+body:before,body:after{
+ content:"";position:fixed;z-index:0;pointer-events:none;width:78px;height:104px;
+ border:2px solid rgba(255,255,255,.76);border-radius:5px;opacity:.82;
+ background:
+ linear-gradient(rgba(255,255,255,.82),rgba(255,255,255,.82)) 14px 25px/47px 2px no-repeat,
+ linear-gradient(rgba(255,255,255,.82),rgba(255,255,255,.82)) 14px 39px/51px 2px no-repeat,
+ linear-gradient(rgba(255,255,255,.82),rgba(255,255,255,.82)) 14px 53px/40px 2px no-repeat,
+ linear-gradient(rgba(255,255,255,.82),rgba(255,255,255,.82)) 14px 67px/48px 2px no-repeat;
+}
+body:before{top:7%;left:4%;transform:rotate(-17deg)}
+body:after{right:4%;bottom:7%;transform:rotate(13deg)}
+.app-frame{z-index:1}
+.app-frame:before,.app-frame:after{display:none!important}

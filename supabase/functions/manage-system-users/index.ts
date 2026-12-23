@@ -32,29 +32,43 @@ Deno.serve(async(req)=>{
  };
  if(action==="list"){
   if(actorRole!=="ADMIN")return respond({ok:false,code:"forbidden"},403);
-  const {data:users,error}=await admin.from("system_users").select("id,email,display_name,is_active,created_at,user_roles!user_roles_user_id_fkey(role:roles(code))").order("created_at",{ascending:false});
+  const {data:users,error}=await admin.from("system_users").select("id,email,username,display_name,is_active,created_at,user_roles!user_roles_user_id_fkey(role:roles(code))").order("created_at",{ascending:false});
   if(error)return respond({ok:false,code:"list_failed"},500);
   return respond({ok:true,users:users||[]});
  }
- if(action==="invite"){
+ if(action==="create"){
   const email=typeof input.email==="string"?input.email.trim().toLowerCase():"";
+  const username=typeof input.username==="string"?input.username.trim().toLowerCase():"";
   const displayName=typeof input.display_name==="string"?input.display_name.trim():"";
+  const password=typeof input.password==="string"?input.password:"";
   const requestedRole=input.role;
-  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>254||displayName.length<2||displayName.length>100||!(requestedRole==="ADMIN"||requestedRole==="MODERATOR"))return respond({ok:false,code:"invalid"},400);
+  if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)||email.length>254||
+     !/^[a-z0-9][a-z0-9._-]{2,29}$/.test(username)||
+     displayName.length<2||displayName.length>100||password.length<12||password.length>72||
+     !(requestedRole==="ADMIN"||requestedRole==="MODERATOR"))return respond({ok:false,code:"invalid"},400);
   if(actorRole!=="ADMIN")return respond({ok:false,code:"forbidden"},403);
   const {data:roleRow,error:roleError}=await admin.from("roles").select("id").eq("code",requestedRole).single();
   if(roleError||!roleRow)return respond({ok:false,code:"role_missing"},500);
-  const {data:inviteData,error:inviteError}=await admin.auth.admin.inviteUserByEmail(email,{data:{display_name:displayName}});
-  if(inviteError){const duplicate=/already|registered|exists/i.test(inviteError.message);return respond({ok:false,code:duplicate?"duplicate":"invite_failed",message:inviteError.message},duplicate?409:400);}
-  const invitedId=inviteData.user.id;
-  const {error:profileError}=await admin.from("system_users").update({display_name:displayName,email}).eq("id",invitedId);
-  if(profileError)return respond({ok:false,code:"profile_failed"},500);
-  const {error:clearError}=await admin.from("user_roles").delete().eq("user_id",invitedId);
-  if(clearError)return respond({ok:false,code:"role_failed"},500);
-  const {error:assignError}=await admin.from("user_roles").insert({user_id:invitedId,role_id:roleRow.id});
-  if(assignError)return respond({ok:false,code:"role_failed"},500);
-  await audit(invitedId,"ACCOUNT_INVITED",{email,role:requestedRole});
-  return respond({ok:true,user_id:invitedId});
+
+  const {data:created,error:createError}=await admin.auth.admin.createUser({
+   email,password,email_confirm:true,user_metadata:{display_name:displayName,username}
+  });
+  if(createError){
+   const duplicate=/already|registered|exists|duplicate/i.test(createError.message);
+   return respond({ok:false,code:duplicate?"duplicate":"create_failed"},duplicate?409:400);
+  }
+  const newUserId=created.user.id;
+  const rollback=async()=>{const {error}=await admin.auth.admin.deleteUser(newUserId);if(error)console.error("Account creation rollback failed",error);};
+  const {error:profileError}=await admin.from("system_users")
+   .update({display_name:displayName,email,username,created_by:actorId})
+   .eq("id",newUserId);
+  if(profileError){await rollback();return respond({ok:false,code:"profile_failed"},500);}
+  const {error:clearError}=await admin.from("user_roles").delete().eq("user_id",newUserId);
+  if(clearError){await rollback();return respond({ok:false,code:"role_failed"},500);}
+  const {error:assignError}=await admin.from("user_roles").insert({user_id:newUserId,role_id:roleRow.id,assigned_by:actorId});
+  if(assignError){await rollback();return respond({ok:false,code:"role_failed"},500);}
+  await audit(newUserId,"ACCOUNT_CREATED",{email,username,role:requestedRole});
+  return respond({ok:true,user_id:newUserId});
  }
  if(action==="delete"){
   if(actorRole!=="ADMIN")return respond({ok:false,code:"forbidden"},403);

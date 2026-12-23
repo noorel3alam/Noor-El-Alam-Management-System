@@ -7,7 +7,7 @@ const localeSchema=z.enum(["en","ar"]);
 async function invoke(locale:"en"|"ar",body:Record<string,string>){
  const {supabase}=await requireUser(locale);
  const {data,error}=await supabase.functions.invoke("manage-system-users",{body});
- if(error||!data?.ok){const code=String(data?.code||"operation");console.error("System account management failed.",error||data);redirect("/"+locale+"/users?error="+(code==="duplicate"?"duplicate":code==="last_admin"?"last_admin":"operation"));}
+ if(error||!data?.ok){const code=String(data?.code||"operation");console.error("System account management failed.",error||data);redirect("/"+locale+"/users?error="+(code==="duplicate"?"duplicate":code==="last_admin"?"last_admin":code==="forbidden"?"permission":"operation"));}
  revalidatePath("/"+locale+"/users");
 }
 export async function createSystemAccount(formData:FormData){
@@ -16,7 +16,7 @@ export async function createSystemAccount(formData:FormData){
  const email=z.string().trim().email().max(254).transform(v=>v.toLowerCase()).parse(formData.get("email"));
  const role=z.enum(["ADMIN","MODERATOR"]).parse(formData.get("role"));
  const {profile}=await requireUser(locale);
- if(profile.role!=="ADMIN"&&role!=="MODERATOR")redirect("/"+locale+"/users?error=permission");
+ if(profile.role!=="ADMIN")redirect("/"+locale+"/users?error=permission");
  await invoke(locale,{action:"invite",display_name,email,role});
  redirect("/"+locale+"/users?created=1");
 }

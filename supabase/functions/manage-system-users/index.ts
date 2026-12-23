@@ -44,7 +44,7 @@ Deno.serve(async(req)=>{
   const requestedRole=input.role;
   if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)||email.length>254||
      !/^[a-z0-9][a-z0-9._-]{2,29}$/.test(username)||
-     displayName.length<2||displayName.length>100||password.length<12||password.length>72||
+     displayName.length<2||displayName.length>100||password.length<12||new TextEncoder().encode(password).length>72||
      !(requestedRole==="ADMIN"||requestedRole==="MODERATOR"))return respond({ok:false,code:"invalid"},400);
   if(actorRole!=="ADMIN")return respond({ok:false,code:"forbidden"},403);
   const {data:roleRow,error:roleError}=await admin.from("roles").select("id").eq("code",requestedRole).single();
@@ -54,8 +54,9 @@ Deno.serve(async(req)=>{
    email,password,email_confirm:true,user_metadata:{display_name:displayName,username}
   });
   if(createError){
+   const usernameTaken=/system_users_username_uq|username/i.test(createError.message);
    const duplicate=/already|registered|exists|duplicate/i.test(createError.message);
-   return respond({ok:false,code:duplicate?"duplicate":"create_failed"},duplicate?409:400);
+   return respond({ok:false,code:usernameTaken?"username_taken":duplicate?"duplicate":"create_failed"},usernameTaken||duplicate?409:400);
   }
   const newUserId=created.user.id;
   const rollback=async()=>{const {error}=await admin.auth.admin.deleteUser(newUserId);if(error)console.error("Account creation rollback failed",error);};

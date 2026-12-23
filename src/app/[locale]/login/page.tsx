@@ -8,13 +8,15 @@ export default function LoginPage() {
  const params=useParams<{locale:string}>();const router=useRouter();const searchParams=useSearchParams();const locale=isLocale(params.locale)?params.locale:"en";const t=messages[locale];
  const redirectError=searchParams.get("error");
  const redirectMessage=redirectError==="profile"?t.profileError:redirectError==="configuration"?t.configurationError:redirectError==="inactive"?t.inactiveError:"";
- const [email,setEmail]=useState("");const [password,setPassword]=useState("");const [error,setError]=useState("");const [busy,setBusy]=useState(false);
+ const [identifier,setIdentifier]=useState("");const [password,setPassword]=useState("");const [error,setError]=useState("");const [busy,setBusy]=useState(false);
  async function submit(event:FormEvent<HTMLFormElement>) {
   event.preventDefault();setBusy(true);setError("");
   try {
    const supabase=createClient();
-   const {error:authError}=await supabase.auth.signInWithPassword({email:email.trim(),password});
-   if(authError){setError(t.loginError);setBusy(false);return;}
+   const {data,error:authError}=await supabase.functions.invoke("system-user-login",{body:{identifier:identifier.trim(),password}});
+   if(authError||!data?.ok||!data.session?.access_token||!data.session?.refresh_token){setError(t.loginError);setBusy(false);return;}
+   const {error:sessionError}=await supabase.auth.setSession({access_token:data.session.access_token,refresh_token:data.session.refresh_token});
+   if(sessionError){setError(t.loginError);setBusy(false);return;}
    router.replace("/"+locale+"/dashboard");router.refresh();
   } catch(cause) {console.error("Sign-in could not be completed.",cause);setError(t.configurationError);setBusy(false);}
  }
@@ -27,7 +29,7 @@ export default function LoginPage() {
   <section className="auth-form-side"><div className="auth-form-top"><span>{locale==="ar"?"مرحباً بعودتك":"WELCOME BACK"}</span><Link href={locale==="ar"?"/en/login":"/ar/login"}>{locale==="ar"?"English":"العربية"}</Link></div>
    <form className="auth-card" onSubmit={submit}><div className="auth-symbol" aria-hidden="true">ن</div><p className="eyebrow">{locale==="ar"?"تسجيل دخول آمن":"SECURE SIGN IN"}</p><h2>{t.signIn}</h2><p className="auth-intro">{locale==="ar"?"أدخل بيانات حساب النظام للمتابعة.":"Use your system account credentials to continue."}</p>
     {(error||redirectMessage)&&<p className="form-alert" role="alert">{error||redirectMessage}</p>}
-    <label className="form-field"><span>{t.email}</span><input className="input" type="email" autoComplete="username" inputMode="email" required value={email} onChange={event=>setEmail(event.target.value)} placeholder="name@example.com"/></label>
+    <label className="form-field"><span>{t.identifier}</span><input className="input" type="text" autoComplete="username" required value={identifier} onChange={event=>setIdentifier(event.target.value)} placeholder="name@example.com or username"/></label>
     <label className="form-field"><span>{t.password}</span><input className="input" type="password" autoComplete="current-password" required value={password} onChange={event=>setPassword(event.target.value)}/></label>
     <div className="auth-form-top"><Link href={"/"+locale+"/forgot-password"}>{locale==="ar"?"نسيت كلمة المرور؟":"Forgot password?"}</Link></div>
     <button className="button auth-submit" type="submit" disabled={busy}>{busy?t.signingIn:t.signIn}<span aria-hidden="true">↗</span></button>

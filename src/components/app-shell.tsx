@@ -6,19 +6,20 @@ import type {AppRole,AppTheme} from "@/lib/auth";
 import {signOut} from "@/app/[locale]/(workspace)/actions";
 
 type Props={locale:"en"|"ar";name:string;role:AppRole;preferredTheme:AppTheme;logoUrl:string|null;children:React.ReactNode};
-type IconName="overview"|"members"|"attendance"|"activities"|"productions"|"tasks"|"insights"|"admin"|"settings"|"profile"|"signout"|"teams";
+type IconName="overview"|"members"|"attendance"|"activities"|"productions"|"tasks"|"insights"|"evaluations"|"admin"|"settings"|"profile"|"signout"|"departments";
 const copy={en:{workspace:"WORKSPACE",overview:"Overview",profile:"Profile & preferences",settings:"Organization settings",admin:"Administrator",moderator:"Moderator",signOut:"Sign out",theme:"Light mode",language:"Language",workspaceLabel:"TEAM WORKSPACE",people:"PEOPLE",operations:"OPERATIONS",insights:"INSIGHTS",administration:"ADMINISTRATION",account:"ACCOUNT",members:"Members",departments:"Departments",attendance:"Attendance",activities:"Activities",productions:"Productions",tasks:"Tasks & assignments",evaluations:"Evaluations",reports:"Reports & analytics",users:"Users & permissions",coming:"Soon",menu:"Open navigation",close:"Close navigation",brand:"MANAGEMENT WORKSPACE"},ar:{workspace:"مساحة العمل",overview:"نظرة عامة",profile:"الملف الشخصي والتفضيلات",settings:"إعدادات المؤسسة",admin:"مدير النظام",moderator:"مشرف",signOut:"تسجيل الخروج",theme:"الوضع الفاتح",language:"اللغة",workspaceLabel:"مساحة عمل الفريق",people:"الأفراد",operations:"العمليات",insights:"المؤشرات",administration:"الإدارة",account:"الحساب",members:"الأعضاء",departments:"الأقسام",attendance:"الحضور والانصراف",activities:"الأنشطة",productions:"الإنتاجات",tasks:"المهام والتكليفات",evaluations:"التقييمات",reports:"التقارير والتحليلات",users:"المستخدمون والصلاحيات",coming:"قريباً",menu:"فتح القائمة",close:"إغلاق القائمة",brand:"مساحة الإدارة"} } as const;
 function NavIcon({name}:{name:IconName}){
  const common={width:18,height:18,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:1.7,strokeLinecap:"round" as const,strokeLinejoin:"round" as const,"aria-hidden":true as const};
  const paths:Record<IconName,React.ReactNode>={
   overview:<><rect x="3.5" y="3.5" width="7" height="7" rx="1"/><rect x="13.5" y="3.5" width="7" height="7" rx="1"/><rect x="3.5" y="13.5" width="7" height="7" rx="1"/><rect x="13.5" y="13.5" width="7" height="7" rx="1"/></>,
-  teams:<><path d="M3.5 7.5h7v7h-7zM13.5 7.5h7v7h-7zM8.5 16.5h7v4h-7z"/><path d="M7 14.5v2M17 14.5v2M12 14.5v2"/></>,
+  departments:<><rect x="3.5" y="4" width="7" height="6.5" rx="1.4"/><rect x="13.5" y="4" width="7" height="6.5" rx="1.4"/><rect x="8.5" y="14" width="7" height="6" rx="1.4"/><path d="M7 10.5v1.2a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1v-1.2M12 12.7V14"/></>,
   members:<><circle cx="9" cy="8" r="3"/><path d="M3.5 20v-1.2A4.8 4.8 0 0 1 8.3 14h1.4a4.8 4.8 0 0 1 4.8 4.8V20"/><path d="M16 5.3a3 3 0 0 1 0 5.8M17 14.2a4.8 4.8 0 0 1 3.5 4.6V20"/></>,
   attendance:<><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M7.5 3.5v3M16.5 3.5v3M3.5 9.5h17M8 14l2.2 2.2L16 11"/></>,
-  activities:<><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/></>,
-  productions:<><path d="M4 4.5h16v15H4zM8 4.5v15M8 9h12M8 14h12"/></>,
-  tasks:<><path d="m5 12 4 4L19 6"/><path d="M20 12v6.5H4V5.5h11"/></>,
-  insights:<><path d="M4 19.5V4.5M4 19.5h16"/><path d="m7 15 4-4 3 2 5-6"/></>,
+  activities:<><path d="M3.5 12h3l2-5 4 10 2.5-6 1.5 1h4"/><path d="M4 5.5h16v13H4z" opacity=".35"/></>,
+  productions:<><path d="M4 8.5h16v11H4z"/><path d="m4 8.5 2-5h5l-2 5M12 8.5l2-5h5l-2 5M8 12v4M12 12v4M16 12v4"/></>,
+  tasks:<><rect x="5" y="4.5" width="14" height="16" rx="2"/><path d="M9 4.5v-1h6v1M8.5 11h7M8.5 15h4.5"/></>,
+  insights:<><path d="M4 19.5V4.5M4 19.5h16"/><path d="M7 16v-3M11 16V8M15 16v-5M19 16V6"/></>,
+  evaluations:<><path d="M7 3.5h10l3 3v14H4v-17z"/><path d="M14 3.5v4h6M8 12h8M8 16h5M8 8h2"/></>,
   admin:<><path d="M12 3.5 20 7v5c0 4.5-3.2 7.3-8 9-4.8-1.7-8-4.5-8-9V7z"/><path d="m9 12 2 2 4-4"/></>,
   settings:<><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.1 1.8-1.8 1.8-1.8-1.1-.1-.1-1.3.5-.5 2.1h-2.6l-.5-2.1-1.3-.5-1.9 1.1-1.8-1.8L7 15l-.5-1.3-2.1-.5v-2.6l2.1-.5L7 8.8 5.9 7l1.8-1.8 1.9 1.1 1.3-.5.5-2.1H14l.5 2.1 1.3.5 1.8-1.1L19.4 7l-1.1 1.8.5 1.3 2.1.5v2.6l-2.1.5z"/></>,
   profile:<><circle cx="12" cy="8" r="3.2"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></>,
@@ -35,9 +36,9 @@ export function AppShell({locale,name,role,logoUrl,children}:Props){
  const active=(path:string)=>pathname===("/"+locale+path)||pathname.startsWith("/"+locale+path+"/");
  const groups:{label:string;items:{label:string;path?:string;icon:IconName}[]}[]=[
   {label:t.workspace,items:[{label:t.overview,path:"/dashboard",icon:"overview"}]},
-  {label:t.people,items:[{label:t.members,path:"/members",icon:"members"},{label:t.departments,path:"/departments",icon:"teams"},{label:t.attendance,path:"/attendance",icon:"attendance"}]},
+  {label:t.people,items:[{label:t.members,path:"/members",icon:"members"},{label:t.departments,path:"/departments",icon:"departments"},{label:t.attendance,path:"/attendance",icon:"attendance"}]},
   {label:t.operations,items:[{label:t.activities,path:"/activities",icon:"activities"},{label:t.productions,path:"/productions",icon:"productions"},{label:t.tasks,path:"/tasks",icon:"tasks"}]},
-  {label:t.insights,items:[{label:t.evaluations,icon:"insights"},{label:t.reports,path:"/insights",icon:"insights"}]},
+  {label:t.insights,items:[{label:t.evaluations,icon:"evaluations"},{label:t.reports,path:"/insights",icon:"insights"}]},
   {label:t.administration,items:[{label:t.users,path:"/users",icon:"admin"}]}
  ];
  const currentLabel=active("/settings")?t.settings:active("/profile")?t.profile:(groups.flatMap(g=>g.items).find(i=>i.path&&active(i.path))?.label||t.overview);

@@ -14,7 +14,7 @@ Deno.serve(async(req)=>{
  try{input=JSON.parse(raw);}catch{return respond({ok:false,code:"invalid"},400);}
  const identifier=typeof input.identifier==="string"?input.identifier.trim().toLowerCase():"";
  const password=typeof input.password==="string"?input.password:"";
- if(!identifier||identifier.length>254||!password||password.length>72)return genericFailure();
+ if(!identifier||identifier.length>254||!password||new TextEncoder().encode(password).length>72)return genericFailure();
 
  const url=Deno.env.get("SUPABASE_URL");
  const serviceKey=Deno.env.get("SUPABASE_SECRET_KEY")||Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");

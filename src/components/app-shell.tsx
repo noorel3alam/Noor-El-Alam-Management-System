@@ -31,7 +31,6 @@ export function AppShell({locale,name,role,logoUrl,children}:Props){
  const t=copy[locale],pathname=usePathname(),[menuOpen,setMenuOpen]=useState(false);
  const signOutAction=signOut.bind(null,locale),otherLocale=locale==="ar"?"en":"ar",localizedPath=pathname.replace(/^\/(en|ar)(?=\/|$)/,"/"+otherLocale);
  useEffect(()=>{document.documentElement.dataset.theme="light";document.documentElement.style.colorScheme="light"},[]);
- useEffect(()=>{setMenuOpen(false)},[pathname]);
  useEffect(()=>{if(!menuOpen)return;const close=(e:KeyboardEvent)=>{if(e.key==="Escape")setMenuOpen(false)};const previousOverflow=document.body.style.overflow;document.body.style.overflow="hidden";window.addEventListener("keydown",close);return()=>{document.body.style.overflow=previousOverflow;window.removeEventListener("keydown",close)}},[menuOpen]);
  const active=(path:string)=>pathname===("/"+locale+path)||pathname.startsWith("/"+locale+path+"/");
  const groups:{label:string;items:{label:string;path?:string;icon:IconName}[]}[]=[

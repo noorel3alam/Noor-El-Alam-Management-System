@@ -62,7 +62,7 @@ Deno.serve(async(req)=>{
   const {error:profileError}=await admin.from("system_users")
    .update({display_name:displayName,email,username,created_by:actorId})
    .eq("id",newUserId);
-  if(profileError){await rollback();return respond({ok:false,code:"profile_failed"},500);}
+  if(profileError){await rollback();if(profileError.code==="23505")return respond({ok:false,code:"username_taken"},409);return respond({ok:false,code:"profile_failed"},500);}
   const {error:clearError}=await admin.from("user_roles").delete().eq("user_id",newUserId);
   if(clearError){await rollback();return respond({ok:false,code:"role_failed"},500);}
   const {error:assignError}=await admin.from("user_roles").insert({user_id:newUserId,role_id:roleRow.id,assigned_by:actorId});
